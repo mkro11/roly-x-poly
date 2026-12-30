@@ -1,0 +1,63 @@
+import { spawn } from "node:child_process";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const VITE_BIN = path.join(ROOT, "node_modules", "vite", "bin", "vite.js");
+
+function stripAnsi(str) {
+  return str.replace(/\x1b\[[0-9;]*[A-Za-z]/g, "");
+}
+
+function openBrowser(url) {
+  try {
+    if (process.platform === "darwin") {
+      spawn("open", [url], { stdio: "ignore", detached: true }).unref();
+    } else if (process.platform === "win32") {
+      spawn("cmd.exe", ["/c", "start", "", url], { stdio: "ignore", detached: true }).unref();
+    } else {
+      spawn("xdg-open", [url], { stdio: "ignore", detached: true }).unref();
+    }
+  } catch {
+    // Non-fatal: user can open the printed URL manually.
+  }
+}
+
+const noOpen = process.argv.includes("--no-open");
+const child = spawn(process.execPath, [VITE_BIN, "--host", "127.0.0.1"], {
+  cwd: ROOT,
+  stdio: ["inherit", "pipe", "pipe"],
+});
+
+let opened = false;
+let buf = "";
+
+const handleChunk = (chunk, stream) => {
+  stream.write(chunk);
+  if (opened) return;
+  buf = (buf + chunk.toString("utf8")).slice(-4096);
+  const match = stripAnsi(buf).match(/http:\/\/127\.0\.0\.1:(\d+)/);
+  if (match) {
+    opened = true;
+    const qaUrl = `http://127.0.0.1:${match[1]}/?qa=1`;
+    console.log(`\nQA Studio URL: ${qaUrl}\n`);
+    if (!noOpen) openBrowser(qaUrl);
+  }
+};
+
+child.stdout.on("data", (c) => handleChunk(c, process.stdout));
+child.stderr.on("data", (c) => handleChunk(c, process.stderr));
+
+const shutdown = (sig) => {
+  if (child.exitCode === null && !child.killed) {
+    try {
+      child.kill(sig);
+    } catch {
+      // Ignore
+    }
+  }
+};
+
+process.on("SIGINT", () => shutdown("SIGINT"));
+process.on("SIGTERM", () => shutdown("SIGTERM"));
+child.on("exit", (code) => process.exit(code ?? 0));

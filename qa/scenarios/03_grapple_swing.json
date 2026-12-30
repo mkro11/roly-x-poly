@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "id": "03_grapple_swing",
+  "title": "Grapple Anchor Swing",
+  "description": "Jumps off Section 07 lip, latches floating anchor ring with Pulse Grapple, and swings across.",
+  "seed": 1337,
+  "start": {
+    "section": "07_grapple_lane",
+    "snapToGround": true,
+    "activeAux": 1,
+    "facing": 1
+  },
+  "totalTicks": 150,
+  "inputs": [
+    {
+      "startTick": 0,
+      "endTick": 149,
+      "input": { "right": true }
+    },
+    {
+      "startTick": 0,
+      "endTick": 12,
+      "input": { "jumpHeld": true }
+    },
+    {
+      "startTick": 10,
+      "endTick": 72,
+      "input": {
+        "auxHeld": true,
+        "mouseWorld": { "x": 4160, "y": 196 }
+      }
+    }
+  ],
+  "assertions": {
+    "mustEmitEvents": ["grapple_latch"],
+    "minX": 4180,
+    "mustNotRespawn": true
+  }
+}

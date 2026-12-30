@@ -49,6 +49,8 @@ export class PlayerRenderer {
   private readonly sprite: AnimatedSprite;
   private readonly sheet: Spritesheet;
   private currentAnim = "idle";
+  private animPhase = 0;
+  private rngState = 1337;
   private particles: Particle[] = [];
   private afterimages: Afterimage[] = [];
 
@@ -57,8 +59,8 @@ export class PlayerRenderer {
     const idleFrames = sheet.animations["idle"];
     this.sprite = new AnimatedSprite(idleFrames);
     this.sprite.anchor.set(32 / 64, 46 / 48);
-    this.sprite.animationSpeed = 0.1;
-    this.sprite.play();
+    this.sprite.stop();
+    this.sprite.gotoAndStop(0);
 
     this.container.addChild(this.afterimageLayer);
     this.container.addChild(this.tetherGfx);
@@ -66,18 +68,50 @@ export class PlayerRenderer {
     this.container.addChild(this.fxGfx);
   }
 
+  private nextRand(): number {
+    this.rngState = (this.rngState + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(this.rngState ^ (this.rngState >>> 15), 1 | this.rngState);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+
+  public reset(seed = 1337): void {
+    this.rngState = Math.floor(seed) >>> 0;
+    this.currentAnim = "idle";
+    this.animPhase = 0;
+    const idleFrames = this.sheet.animations["idle"];
+    this.sprite.textures = idleFrames;
+    this.sprite.gotoAndStop(0);
+    this.sprite.anchor.set(32 / 64, 46 / 48);
+    this.particles.length = 0;
+    for (const a of this.afterimages) {
+      this.afterimageLayer.removeChild(a.sprite);
+      a.sprite.destroy();
+    }
+    this.afterimages.length = 0;
+    this.tetherGfx.clear();
+    this.fxGfx.clear();
+  }
+
+  public getCounts(): { activeParticles: number; activeAfterimages: number } {
+    return {
+      activeParticles: this.particles.length,
+      activeAfterimages: this.afterimages.length,
+    };
+  }
+
   private spawnBurst(x: number, y: number, count: number, color: number, spread: number, upBias = 0): void {
     for (let i = 0; i < count; i++) {
-      const ang = Math.random() * Math.PI * 2;
-      const spd = 0.5 + Math.random() * spread;
+      const ang = this.nextRand() * Math.PI * 2;
+      const spd = 0.5 + this.nextRand() * spread;
       this.particles.push({
         x,
         y,
         vx: Math.cos(ang) * spd,
         vy: Math.sin(ang) * spd - upBias,
-        life: 12 + Math.floor(Math.random() * 10),
+        life: 12 + Math.floor(this.nextRand() * 10),
         maxLife: 22,
-        size: Math.random() > 0.5 ? 2 : 3,
+        size: this.nextRand() > 0.5 ? 2 : 3,
         color,
       });
     }
@@ -196,41 +230,7 @@ export class PlayerRenderer {
     }
   }
 
-  update(p: PlayerState, timeSec: number, input?: InputSnapshot): void {
-    const animKey = ANIM_MAP[p.animState];
-    const animFrames = this.sheet.animations[animKey] ?? this.sheet.animations["idle"];
-    if (this.currentAnim !== animKey) {
-      this.currentAnim = animKey;
-      this.sprite.textures = animFrames;
-      this.sprite.gotoAndPlay(0);
-    }
-
-    const absSpd = Math.abs(p.groundSpeed);
-    switch (p.animState) {
-      case "IDLE":
-        this.sprite.animationSpeed = 0.045;
-        break;
-      case "WALK":
-        this.sprite.animationSpeed = 0.09 + absSpd * 0.045;
-        break;
-      case "RUN":
-        this.sprite.animationSpeed = 0.16 + Math.max(0, absSpd - 2.0) * 0.05;
-        break;
-      case "MACH":
-        this.sprite.animationSpeed = 0.36;
-        break;
-      case "ROLL":
-      case "DROP_CURL":
-        this.sprite.animationSpeed = Math.max(0.18, Math.min(0.68, 0.16 + Math.hypot(p.vx, p.vy) * 0.045));
-        break;
-      case "SPIN_REV":
-        this.sprite.animationSpeed = 0.42;
-        break;
-      default:
-        this.sprite.animationSpeed = 0.12;
-        break;
-    }
-
+  private syncSpritePose(p: PlayerState): void {
     const footX = p.x - p.normalX * (p.grounded ? PHYSICS.standRadius : 0);
     const footY = p.y - p.normalY * (p.grounded ? PHYSICS.standRadius : 0);
 
@@ -264,6 +264,49 @@ export class PlayerRenderer {
       this.sprite.tint = 0xffffff;
       this.sprite.alpha = p.drillActive ? 0.38 : 1.0;
     }
+  }
+
+  public stepVisualTick(p: PlayerState): void {
+    const animKey = ANIM_MAP[p.animState];
+    const animFrames = this.sheet.animations[animKey] ?? this.sheet.animations["idle"];
+    const absSpd = Math.abs(p.groundSpeed);
+    let animSpeed = 0.12;
+    switch (p.animState) {
+      case "IDLE":
+        animSpeed = 0.045;
+        break;
+      case "WALK":
+        animSpeed = 0.09 + absSpd * 0.045;
+        break;
+      case "RUN":
+        animSpeed = 0.16 + Math.max(0, absSpd - 2.0) * 0.05;
+        break;
+      case "MACH":
+        animSpeed = 0.36;
+        break;
+      case "ROLL":
+      case "DROP_CURL":
+        animSpeed = Math.max(0.18, Math.min(0.68, 0.16 + Math.hypot(p.vx, p.vy) * 0.045));
+        break;
+      case "SPIN_REV":
+        animSpeed = 0.42;
+        break;
+      default:
+        animSpeed = 0.12;
+        break;
+    }
+
+    if (this.currentAnim !== animKey) {
+      this.currentAnim = animKey;
+      this.animPhase = 0;
+      this.sprite.textures = animFrames;
+    } else {
+      this.animPhase += animSpeed;
+    }
+    const frameCount = Math.max(1, animFrames.length);
+    const frameIdx = Math.floor(this.animPhase) % frameCount;
+    this.sprite.gotoAndStop(frameIdx);
+    this.syncSpritePose(p);
 
     const totalSpd = Math.hypot(p.vx, p.vy);
     const isHyper = totalSpd >= PHYSICS.hyperSpeedThreshold;
@@ -298,6 +341,30 @@ export class PlayerRenderer {
         this.afterimages.splice(i, 1);
       }
     }
+
+    if (p.drillActive && p.ticks % 2 === 0) {
+      const dx = p.drillDirX || p.facing;
+      const dy = p.drillDirY || 0;
+      this.spawnBurst(p.x - dx * 6, p.y - dy * 6, 1, 0xe8ac3e, 1.4, 0.2);
+    }
+
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const pt = this.particles[i];
+      pt.x += pt.vx;
+      pt.y += pt.vy;
+      pt.vy += 0.04;
+      pt.life--;
+      if (pt.life <= 0) {
+        this.particles.splice(i, 1);
+      }
+    }
+  }
+
+  update(p: PlayerState, timeSec: number, input?: InputSnapshot): void {
+    this.syncSpritePose(p);
+
+    const totalSpd = Math.hypot(p.vx, p.vy);
+    const isHyper = totalSpd >= PHYSICS.hyperSpeedThreshold;
 
     this.tetherGfx.clear();
 
@@ -483,9 +550,6 @@ export class PlayerRenderer {
         const pulseR = 15 + Math.sin(timeSec * 28) * 2.5;
         this.fxGfx.circle(p.x, p.y, pulseR).stroke({ width: 2, color: 0x6cf2ff, alpha: 0.95 });
         this.fxGfx.circle(p.x, p.y, pulseR - 4).stroke({ width: 1, color: 0xffd666, alpha: 0.7 });
-        if (p.ticks % 2 === 0) {
-          this.spawnBurst(p.x - dx * 6, p.y - dy * 6, 1, 0xe8ac3e, 1.4, 0.2);
-        }
       }
     }
 
@@ -576,17 +640,9 @@ export class PlayerRenderer {
       }
     }
 
-    for (let i = this.particles.length - 1; i >= 0; i--) {
+    for (let i = 0; i < this.particles.length; i++) {
       const pt = this.particles[i];
-      pt.x += pt.vx;
-      pt.y += pt.vy;
-      pt.vy += 0.04;
-      pt.life--;
-      if (pt.life <= 0) {
-        this.particles.splice(i, 1);
-        continue;
-      }
-      const alpha = pt.life / pt.maxLife;
+      const alpha = Math.max(0, pt.life / pt.maxLife);
       this.fxGfx.rect(Math.round(pt.x), Math.round(pt.y), pt.size, pt.size).fill({ color: pt.color, alpha });
     }
   }

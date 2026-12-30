@@ -3,10 +3,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { resolveArtifactsRoot } from "./artifacts_dir.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const VITE_BIN = path.join(ROOT, "node_modules", "vite", "bin", "vite.js");
-const ARTIFACTS_ROOT = path.join(ROOT, "artifacts", "visual");
+const ARTIFACTS_ROOT = path.join(resolveArtifactsRoot(), "visual");
 
 function stripAnsi(str) {
   return str.replace(/\x1b\[[0-9;]*[A-Za-z]/g, "");

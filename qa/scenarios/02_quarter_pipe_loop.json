@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "02_quarter_pipe_loop",
+  "title": "360 Loop Traversal",
+  "description": "Enters Section 04 360-degree loop at high speed, rolls at exit, and smashes through the exit vault barrier.",
+  "seed": 1337,
+  "start": {
+    "section": "04_loop",
+    "snapToGround": true,
+    "vx": 10.5,
+    "groundSpeed": 10.5,
+    "facing": 1,
+    "activeAux": 1
+  },
+  "totalTicks": 180,
+  "inputs": [
+    {
+      "startTick": 0,
+      "endTick": 179,
+      "input": { "right": true }
+    },
+    {
+      "startTick": 84,
+      "endTick": 179,
+      "input": { "down": true }
+    }
+  ],
+  "assertions": {
+    "minX": 2560,
+    "minPeakSpeed": 9.0,
+    "minBrokenBarriers": 1,
+    "mustEmitEvents": ["barrier_roll_smash"],
+    "mustNotRespawn": true
+  }
+}

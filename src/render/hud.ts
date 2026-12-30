@@ -80,6 +80,25 @@ export class HudRenderer {
     this.toastTimer = 110;
   }
 
+  public clearToast(): void {
+    this.toastTimer = 0;
+    this.toastText.alpha = 0;
+    this.toastText.text = "";
+  }
+
+  public stepTick(): void {
+    if (this.toastTimer > 0) {
+      this.toastTimer--;
+    }
+  }
+
+  public reset(): void {
+    this.clearToast();
+    this.debugVisible = false;
+    this.debugText.visible = false;
+    this.debugText.text = "";
+  }
+
   private drawIcon(slot: AuxSlot, cx: number, cy: number, active: boolean): void {
     const col = active ? 0xfff2b2 : 0x6ba6f2;
     const accent = active ? 0x6cf2ff : 0x3b5998;
@@ -247,7 +266,6 @@ export class HudRenderer {
     }
 
     if (this.toastTimer > 0) {
-      this.toastTimer--;
       this.toastText.alpha = Math.min(1, this.toastTimer / 25);
     } else {
       this.toastText.alpha = 0;

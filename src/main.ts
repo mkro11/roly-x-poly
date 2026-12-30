@@ -1,67 +1,15 @@
 import { Application, Assets, Spritesheet, TextureStyle } from "pixi.js";
 import { SynthSfx } from "./audio/sfx";
 import { FIXED_DT, NATIVE_H, NATIVE_W } from "./constants";
-import { InputManager, type AuxSlot, type InputSnapshot } from "./input";
+import { attachQaHarness } from "./dev/qaHarness";
+import { createQaOverlay, type QaOverlayController } from "./dev/qaOverlay";
+import { InputManager } from "./input";
 import { HudRenderer } from "./render/hud";
 import { MapRenderer } from "./render/mapRenderer";
 import { PlayerRenderer } from "./render/playerRenderer";
-import { getAuxName } from "./sim/auxMobility";
-import { createCamera, snapCamera, updateCamera, type CameraState } from "./sim/camera";
-import { createPlayer, snapPlayerToGround, stepPlayer, type PlayerState } from "./sim/player";
+import { createCamera, type CameraState } from "./sim/camera";
+import { createPlayer, snapPlayerToGround, type PlayerState } from "./sim/player";
 import { buildGymWorld } from "./world/gymMap";
-
-interface RolyDebugAPI {
-  getState: () => {
-    x: number;
-    y: number;
-    vx: number;
-    vy: number;
-    groundSpeed: number;
-    grounded: boolean;
-    rolling: boolean;
-    gyroRollActive: boolean;
-    diveCurling: boolean;
-    sliding: boolean;
-    wallSliding: boolean;
-    crouching: boolean;
-    facing: number;
-    speciesMode: string;
-    rollMode: string;
-    speedUpgradeStacks: number;
-    animState: string;
-    loopLayer: number;
-    gravDir: number;
-    activeAux: number;
-    grappleActive: boolean;
-    grappleShotState: string | null;
-    grappleMode: string;
-    grappleTargetKind: string | null;
-    grapplePreviewKind: string | null;
-    glideActive: boolean;
-    glideDiveCharge: number;
-    glideBraking: boolean;
-    zeroGActive: boolean;
-    blinkActive: boolean;
-    drillActive: boolean;
-    thrusterActive: boolean;
-    shrapnelCount: number;
-    brokenBarrierCount: number;
-    dropCurlActive: boolean;
-    ticks: number;
-    camX: number;
-    camY: number;
-    camZoom: number;
-    activeChainId: string | null;
-    normalY: number;
-  };
-  toggleDebugHud: () => void;
-}
-
-declare global {
-  interface Window {
-    __ROLY_DEBUG__?: RolyDebugAPI;
-  }
-}
 
 async function boot(): Promise<void> {
   TextureStyle.defaultOptions.scaleMode = "nearest";
@@ -122,100 +70,78 @@ async function boot(): Promise<void> {
   app.stage.addChild(mapRenderer.worldContainer);
   app.stage.addChild(hud.container);
 
-  window.__ROLY_DEBUG__ = {
-    getState: () => ({
-      x: Number(player.x.toFixed(2)),
-      y: Number(player.y.toFixed(2)),
-      vx: Number(player.vx.toFixed(3)),
-      vy: Number(player.vy.toFixed(3)),
-      groundSpeed: Number(player.groundSpeed.toFixed(3)),
-      grounded: player.grounded,
-      rolling: player.rolling,
-      gyroRollActive: player.gyroRollActive,
-      diveCurling: player.diveCurling,
-      sliding: player.sliding,
-      wallSliding: player.wallSliding,
-      crouching: player.crouching,
-      facing: player.facing,
-      speciesMode: player.speciesMode,
-      rollMode: player.rollMode,
-      speedUpgradeStacks: player.speedUpgradeStacks,
-      animState: player.animState,
-      loopLayer: player.loopLayer,
-      gravDir: player.gravDir,
-      activeAux: player.activeAux,
-      grappleActive: player.grappleActive,
-      grappleShotState: player.grappleShot?.state ?? null,
-      grappleMode: player.grappleMode,
-      grappleTargetKind: player.grappleTarget?.kind ?? null,
-      grapplePreviewKind: player.grapplePreview?.kind ?? null,
-      glideActive: player.glideActive,
-      glideDiveCharge: Number(player.glideDiveCharge.toFixed(2)),
-      glideBraking: player.glideBraking,
-      zeroGActive: player.zeroGActive,
-      blinkActive: player.blinkActive,
-      drillActive: player.drillActive,
-      thrusterActive: player.thrusterActive,
-      shrapnelCount: player.shrapnel.length,
-      brokenBarrierCount: Object.values(player.brokenBarriers).filter((t) => t > 0).length,
-      dropCurlActive: player.dropCurlActive,
-      ticks: player.ticks,
-      camX: Number(camera.x.toFixed(1)),
-      camY: Number(camera.y.toFixed(1)),
-      camZoom: Number(camera.zoom.toFixed(3)),
-      activeChainId: player.activeChainId,
-      normalY: Number(player.normalY.toFixed(3)),
-    }),
-    toggleDebugHud: () => hud.toggleDebug(),
-  };
+  const qaModeParam = new URLSearchParams(window.location.search).get("qa") === "1";
+  let qaOverlay: QaOverlayController | null = null;
+
+  const harness = attachQaHarness({
+    app,
+    sheet,
+    world,
+    player,
+    camera,
+    mapRenderer,
+    playerRenderer,
+    hud,
+    sfx,
+    input,
+    onToggleQaOverlay: () => qaOverlay?.toggle(),
+  });
+  qaOverlay = createQaOverlay(app.canvas, harness);
+  if (qaModeParam) {
+    qaOverlay.show();
+  }
+
+  const isDev = Boolean((import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV);
+
+  window.addEventListener("keydown", (e) => {
+    if (e.repeat) return;
+    if (e.code === "F4") {
+      e.preventDefault();
+      qaOverlay?.toggle();
+    } else if (e.code === "F8" && (isDev || qaOverlay?.isVisible() || qaModeParam)) {
+      e.preventDefault();
+      void qaOverlay?.triggerSaveRepro();
+    }
+  });
 
   let accumulator = 0;
-  let elapsedSec = 0;
   let lastTime = performance.now();
-  let lastSnap: InputSnapshot | undefined;
-  let prevAux: AuxSlot = player.activeAux;
 
   const frameLoop = (now: number) => {
-    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    const rawDt = Math.min(0.05, (now - lastTime) / 1000);
+    const frameStart = performance.now();
     lastTime = now;
-    accumulator += dt;
-    elapsedSec += dt;
 
-    while (accumulator >= FIXED_DT) {
-      const snap = input.consumeTick(camera.x, camera.y, camera.zoom);
-      lastSnap = snap;
-      if (snap.mutePressed) sfx.toggleMute();
-      if (snap.debugTogglePressed) hud.toggleDebug();
+    // Keep OS cursor visible while paused so the human never loses their pointer
+    app.canvas.style.cursor = harness.isPaused() ? "default" : "none";
 
-      const events = stepPlayer(player, snap, world);
-      input.setCurrentSlot(player.activeAux, player.speciesMode === "ROLY" ? 7 : 8);
-      if (player.activeAux !== prevAux) {
-        prevAux = player.activeAux;
-        hud.showToast(`[${player.activeAux}] ${getAuxName(player.activeAux)}`);
+    const simStart = performance.now();
+    if (!harness.isPaused()) {
+      accumulator += rawDt * harness.getTimeScale();
+      while (accumulator >= FIXED_DT) {
+        if (harness.isPaused()) {
+          accumulator = 0;
+          break;
+        }
+        const snap = input.consumeTick(camera.x, camera.y, camera.zoom);
+        harness.stepSingleTick(snap);
+        accumulator -= FIXED_DT;
       }
-      if (events.some((e) => e.type === "species_toggle")) {
-        hud.showToast(player.speciesMode === "ROLY" ? "ROLY: ROLL (1-7)" : "BASE: SLIDE (1-8)");
-      }
-      if (events.some((e) => e.type === "roll_mode_toggle")) {
-        hud.showToast(`ROLL: ${player.rollMode}`);
-      }
-      if (events.some((e) => e.type === "speed_upgrade_cycle")) {
-        hud.showToast(`SPEED: +${player.speedUpgradeStacks}`);
-      }
-      playerRenderer.handleEvents(events);
-      sfx.playEvents(events);
-
-      if (events.some((e) => e.type === "respawn")) {
-        snapCamera(camera, player, world);
-      } else {
-        updateCamera(camera, player, world);
-      }
-      accumulator -= FIXED_DT;
+    } else {
+      accumulator = 0;
     }
+    const simMs = performance.now() - simStart;
 
+    const renderStart = performance.now();
+    const lastSnap = harness.getLastInput();
+    const elapsedSec = harness.getElapsedSec();
     mapRenderer.update(camera, player, elapsedSec, lastSnap);
     playerRenderer.update(player, elapsedSec, lastSnap);
     hud.update(player, lastSnap);
+    const renderMs = performance.now() - renderStart;
+
+    harness.recordLiveFrame(performance.now() - frameStart, simMs, renderMs);
+    qaOverlay?.update();
 
     requestAnimationFrame(frameLoop);
   };

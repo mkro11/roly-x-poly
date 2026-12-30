@@ -1,0 +1,491 @@
+{
+  "schemaVersion": 2,
+  "scenarios": {
+    "01_run_slope_roll": {
+      "id": "01_run_slope_roll",
+      "seed": 1337,
+      "totalTicks": 210,
+      "stride": 6,
+      "endState": {
+        "x": 1149.3,
+        "y": 321.51,
+        "speed": 9.668,
+        "animState": "MACH"
+      },
+      "peakSpeed": 9.668,
+      "uniqueEvents": [
+        "roll"
+      ],
+      "keyframes": [
+        {
+          "slot": 0,
+          "tick": 0,
+          "relTick": 0,
+          "file": "frames/01_run_slope_roll/kf_00_t0000.png",
+          "sha256": "6338b16bbf8f93924906520b6ea3b16ad6ea535e263cbcad39caac5eeae9d631",
+          "dhash": "e18020606022e2e2"
+        },
+        {
+          "slot": 1,
+          "tick": 18,
+          "relTick": 18,
+          "file": "frames/01_run_slope_roll/kf_01_t0018.png",
+          "sha256": "48e808cca7da93011ec09cd63295c14aac0475ab217b4bea8cea08c9ea6850b1",
+          "dhash": "e18020206022e2e2"
+        },
+        {
+          "slot": 2,
+          "tick": 36,
+          "relTick": 36,
+          "file": "frames/01_run_slope_roll/kf_02_t0036.png",
+          "sha256": "0e809126f1eca7f8d35cd4d7ca9a46871ae48bd40fa63f838a8e69f8ecd1ccd4",
+          "dhash": "e18020b03022e2e2"
+        },
+        {
+          "slot": 3,
+          "tick": 60,
+          "relTick": 60,
+          "file": "frames/01_run_slope_roll/kf_03_t0060.png",
+          "sha256": "53b0277f041afcac0fdf5b9ce39c73de6f32c6abfd254dc0f547e4ee1b44d71d",
+          "dhash": "e18020901822e2e2"
+        },
+        {
+          "slot": 4,
+          "tick": 78,
+          "relTick": 78,
+          "file": "frames/01_run_slope_roll/kf_04_t0078.png",
+          "sha256": "bd19bb94cf339a2621079fc9be8949931ab34883b2bca492962e6ee7c229f435",
+          "dhash": "e10020000822e2e2"
+        },
+        {
+          "slot": 5,
+          "tick": 96,
+          "relTick": 96,
+          "file": "frames/01_run_slope_roll/kf_05_t0096.png",
+          "sha256": "99af589fd7f9278bca858a9b7dbf85bfd408232c9943ef7bd9385cd342fd6108",
+          "dhash": "e602838b088888e8"
+        },
+        {
+          "slot": 6,
+          "tick": 102,
+          "relTick": 102,
+          "file": "frames/01_run_slope_roll/kf_06_t0102.png",
+          "sha256": "807df0ff51fc27c02c164e9e13afd30ee3d3a6140652fc614a1754477f408db6",
+          "dhash": "ce06068f0988c8e8"
+        },
+        {
+          "slot": 7,
+          "tick": 114,
+          "relTick": 114,
+          "file": "frames/01_run_slope_roll/kf_07_t0114.png",
+          "sha256": "cabd1894817a4270fa0e17456333ddd7a54aba6c94dc825467464c06548c819e",
+          "dhash": "f8080e0e1f10d0e0"
+        },
+        {
+          "slot": 8,
+          "tick": 132,
+          "relTick": 132,
+          "file": "frames/01_run_slope_roll/kf_08_t0132.png",
+          "sha256": "5e51e047f353eeebf700e4e631188acd712058a26317783b5eed86bcda6a614e",
+          "dhash": "e06070781e0bc0e0"
+        },
+        {
+          "slot": 9,
+          "tick": 150,
+          "relTick": 150,
+          "file": "frames/01_run_slope_roll/kf_09_t0150.png",
+          "sha256": "9c492ca1165032e30dc60cfee5bdd43cbd0b5c9019ce279cb39f8ec52b5f0809",
+          "dhash": "e400c0d6180c83e2"
+        },
+        {
+          "slot": 10,
+          "tick": 174,
+          "relTick": 174,
+          "file": "frames/01_run_slope_roll/kf_10_t0174.png",
+          "sha256": "634807220d508a942ff63ca51ea0f39a63ae1424805975bd2951655896ba6544",
+          "dhash": "e323b3c30c18e0e8"
+        },
+        {
+          "slot": 11,
+          "tick": 210,
+          "relTick": 210,
+          "file": "frames/01_run_slope_roll/kf_11_t0210.png",
+          "sha256": "55484d4139967781f80b4df3faa48dac50f261822bb5bafdfdb7f665d52489c0",
+          "dhash": "e86971391808e2e2"
+        }
+      ],
+      "tolerances": {
+        "posPx": 1.0,
+        "endSpeed": 0.15,
+        "peakSpeed": 0.15,
+        "maxVisualDiffPct": 0.25
+      }
+    },
+    "02_quarter_pipe_loop": {
+      "id": "02_quarter_pipe_loop",
+      "seed": 1337,
+      "totalTicks": 180,
+      "stride": 6,
+      "endState": {
+        "x": 3176.06,
+        "y": 296.36,
+        "speed": 9.683,
+        "animState": "ROLL"
+      },
+      "peakSpeed": 12.832,
+      "uniqueEvents": [
+        "barrier_roll_smash",
+        "boost_pad",
+        "roll"
+      ],
+      "keyframes": [
+        {
+          "slot": 0,
+          "tick": 0,
+          "relTick": 0,
+          "file": "frames/02_quarter_pipe_loop/kf_00_t0000.png",
+          "sha256": "79de5ff0aacfd1613ef55f06254238616b857d78aa809ede47ef6183a82b2bc7",
+          "dhash": "e381010c8c8de0e4"
+        },
+        {
+          "slot": 1,
+          "tick": 18,
+          "relTick": 18,
+          "file": "frames/02_quarter_pipe_loop/kf_01_t0018.png",
+          "sha256": "40222bb85f69287d356ae2f1686d2d81ba91b54f940ec5f290f4a1d50579e814",
+          "dhash": "f312130b091cd1e1"
+        },
+        {
+          "slot": 2,
+          "tick": 30,
+          "relTick": 30,
+          "file": "frames/02_quarter_pipe_loop/kf_02_t0030.png",
+          "sha256": "5019d8b57f82b93a5a4c12014ebc026af62fc54608d04630f13141b3fb32467c",
+          "dhash": "da93925a9e8ecaea"
+        },
+        {
+          "slot": 3,
+          "tick": 48,
+          "relTick": 48,
+          "file": "frames/02_quarter_pipe_loop/kf_03_t0048.png",
+          "sha256": "4a9652ef3edce4d6a5f30e6975b76b3a31bc8dc6ca8d40049e192ef6a1629ed9",
+          "dhash": "e03054d899d353f0"
+        },
+        {
+          "slot": 4,
+          "tick": 66,
+          "relTick": 66,
+          "file": "frames/02_quarter_pipe_loop/kf_04_t0066.png",
+          "sha256": "507937cdc5ec3bb8c3637d97bd304d135a4e0d9de8a626dc406a9ff4f865c0d5",
+          "dhash": "e000088e1e36b6b4"
+        },
+        {
+          "slot": 5,
+          "tick": 84,
+          "relTick": 84,
+          "file": "frames/02_quarter_pipe_loop/kf_05_t0084.png",
+          "sha256": "7841acbd737d6841f40156d2411ed8d62fc534309a4d01f51ce7616abd10d211",
+          "dhash": "cf9bdbdb4a6ee4e5"
+        },
+        {
+          "slot": 6,
+          "tick": 90,
+          "relTick": 90,
+          "file": "frames/02_quarter_pipe_loop/kf_06_t0090.png",
+          "sha256": "3844db282be57a0af7b1cb51bb5b120d1d6db00ded11421af5bd5bb27989b11c",
+          "dhash": "b42635b48d88e0f0"
+        },
+        {
+          "slot": 7,
+          "tick": 96,
+          "relTick": 96,
+          "file": "frames/02_quarter_pipe_loop/kf_07_t0096.png",
+          "sha256": "2fd67e4da56289e0c15b2934bd09f7a3584516d3994d1c2444393843650d6b89",
+          "dhash": "d848c9495a13d1f1"
+        },
+        {
+          "slot": 8,
+          "tick": 108,
+          "relTick": 108,
+          "file": "frames/02_quarter_pipe_loop/kf_08_t0108.png",
+          "sha256": "97e39c750b41fd1931dd23e3c2e508b713132a1730acd326476f10b4d14e5fe9",
+          "dhash": "c0404c4e9b90f0f0"
+        },
+        {
+          "slot": 9,
+          "tick": 114,
+          "relTick": 114,
+          "file": "frames/02_quarter_pipe_loop/kf_09_t0114.png",
+          "sha256": "16ddcc9a43c5420921731c2845433bc0d50b8339a79105a8236ab37a9a0fa740",
+          "dhash": "c080989a1f91d0e0"
+        },
+        {
+          "slot": 10,
+          "tick": 132,
+          "relTick": 132,
+          "file": "frames/02_quarter_pipe_loop/kf_10_t0132.png",
+          "sha256": "e69dc629ea4ff0837d991d2dd009a9fc2b0c6f50da5e2ce0f4db6d93bbb73177",
+          "dhash": "e1014844180ce2e1"
+        },
+        {
+          "slot": 11,
+          "tick": 180,
+          "relTick": 180,
+          "file": "frames/02_quarter_pipe_loop/kf_11_t0180.png",
+          "sha256": "76cc898bb68e8e5bd5bf06b51436fea1af40f2aaefd66416001c9f4fc9520b87",
+          "dhash": "c0008410183421e5"
+        }
+      ],
+      "tolerances": {
+        "posPx": 1.0,
+        "endSpeed": 0.15,
+        "peakSpeed": 0.15,
+        "maxVisualDiffPct": 0.25
+      }
+    },
+    "03_grapple_swing": {
+      "id": "03_grapple_swing",
+      "seed": 1337,
+      "totalTicks": 150,
+      "stride": 6,
+      "endState": {
+        "x": 4583.81,
+        "y": -45.77,
+        "speed": 7.059,
+        "animState": "JUMP_FALL"
+      },
+      "peakSpeed": 11.707,
+      "uniqueEvents": [
+        "grapple_fire",
+        "grapple_latch",
+        "grapple_release",
+        "jump"
+      ],
+      "keyframes": [
+        {
+          "slot": 0,
+          "tick": 0,
+          "relTick": 0,
+          "file": "frames/03_grapple_swing/kf_00_t0000.png",
+          "sha256": "272cce348f7b8e6a5698e3ff895884d53533e2d3732f9b76bd92ff3911c1cadb",
+          "dhash": "f0b1b18d8c8cf8ec"
+        },
+        {
+          "slot": 1,
+          "tick": 6,
+          "relTick": 6,
+          "file": "frames/03_grapple_swing/kf_01_t0006.png",
+          "sha256": "59c5e9c40aaacf8b0cccb024cacb57eaa9a8b683282cec10ccb5fcf48fba19e1",
+          "dhash": "b0b1b9a98c8cb8ec"
+        },
+        {
+          "slot": 2,
+          "tick": 12,
+          "relTick": 12,
+          "file": "frames/03_grapple_swing/kf_02_t0012.png",
+          "sha256": "c02d23d9119f64e8b81ebccb5ec32f1a8e1d2e793d5560455049378ec4b704e4",
+          "dhash": "b4b1b9aca88c8cd8"
+        },
+        {
+          "slot": 3,
+          "tick": 18,
+          "relTick": 18,
+          "file": "frames/03_grapple_swing/kf_03_t0018.png",
+          "sha256": "da154daa37274a6eaffb0a333b2c44aedea4b651b5a4b50eac99d2961e0de5a0",
+          "dhash": "f8b0a1afb88c8cc0"
+        },
+        {
+          "slot": 4,
+          "tick": 30,
+          "relTick": 30,
+          "file": "frames/03_grapple_swing/kf_04_t0030.png",
+          "sha256": "c3f221540c071526b7b0d2022cac794ccfc0fa410c507b167e5ca15da00eee19",
+          "dhash": "a8a0a3a7ac9898c0"
+        },
+        {
+          "slot": 5,
+          "tick": 42,
+          "relTick": 42,
+          "file": "frames/03_grapple_swing/kf_05_t0042.png",
+          "sha256": "f2b5ebbddd9475d56b641685415c143117475812757677ce55f0b6744d1f0532",
+          "dhash": "e84646442c2ce890"
+        },
+        {
+          "slot": 6,
+          "tick": 54,
+          "relTick": 54,
+          "file": "frames/03_grapple_swing/kf_06_t0054.png",
+          "sha256": "8a0f48e2bb0d8806b191a03818d2c507bf40e60784f4dc3db4f9054a98969c8b",
+          "dhash": "db1b1b0bcac8e0c0"
+        },
+        {
+          "slot": 7,
+          "tick": 66,
+          "relTick": 66,
+          "file": "frames/03_grapple_swing/kf_07_t0066.png",
+          "sha256": "c631924f592ee8d235c760df1143b7ca0d5f0b381015ed7111a4188f727a03e9",
+          "dhash": "ec6d180c1c00e0c2"
+        },
+        {
+          "slot": 8,
+          "tick": 78,
+          "relTick": 78,
+          "file": "frames/03_grapple_swing/kf_08_t0078.png",
+          "sha256": "5797e7f8ea268d8f0f9b4a084c90580a2c52de509a72193d6fe14f5e75c7202a",
+          "dhash": "c2000c4a4d49cccc"
+        },
+        {
+          "slot": 9,
+          "tick": 84,
+          "relTick": 84,
+          "file": "frames/03_grapple_swing/kf_09_t0084.png",
+          "sha256": "c49daa11d1939ea5165279b7519b54ee9bb970939069eafbab2bcc1e28bba91e",
+          "dhash": "e2880c0e0c4d6dc0"
+        },
+        {
+          "slot": 10,
+          "tick": 96,
+          "relTick": 96,
+          "file": "frames/03_grapple_swing/kf_10_t0096.png",
+          "sha256": "3a89036b25c8f4c74f16b617a9e01c41b46742da7189076614df14da01cf8381",
+          "dhash": "e2080c0a001098c9"
+        },
+        {
+          "slot": 11,
+          "tick": 150,
+          "relTick": 150,
+          "file": "frames/03_grapple_swing/kf_11_t0150.png",
+          "sha256": "104c3b45ef8e31342fd47e1df35899d426102db7fa4bc847e8ca099606fee97f",
+          "dhash": "cc0800040000d0c1"
+        }
+      ],
+      "tolerances": {
+        "posPx": 1.0,
+        "endSpeed": 0.15,
+        "peakSpeed": 0.15,
+        "maxVisualDiffPct": 0.25
+      }
+    },
+    "04_drill_apex_breach": {
+      "id": "04_drill_apex_breach",
+      "seed": 1337,
+      "totalTicks": 72,
+      "stride": 6,
+      "endState": {
+        "x": 584.69,
+        "y": 74.78,
+        "speed": 4.413,
+        "animState": "ROLL"
+      },
+      "peakSpeed": 11.4,
+      "uniqueEvents": [
+        "drill_breach",
+        "drill_enter"
+      ],
+      "keyframes": [
+        {
+          "slot": 0,
+          "tick": 0,
+          "relTick": 0,
+          "file": "frames/04_drill_apex_breach/kf_00_t0000.png",
+          "sha256": "a0784a1c7e751ebd51d6075f8cf72aed77d64e17bbca634f6b4acc6053b73e22",
+          "dhash": "e18020b030222222"
+        },
+        {
+          "slot": 1,
+          "tick": 6,
+          "relTick": 6,
+          "file": "frames/04_drill_apex_breach/kf_01_t0006.png",
+          "sha256": "83179a56ece88185d38752b56a35896f7de324732edf91ffb16470e714d8ca19",
+          "dhash": "e0a0a08014181c24"
+        },
+        {
+          "slot": 2,
+          "tick": 12,
+          "relTick": 12,
+          "file": "frames/04_drill_apex_breach/kf_02_t0012.png",
+          "sha256": "0c2b7ed35e04d6f4f995e06dfb888db3646208f8a511fab6b47c3bd8440aae32",
+          "dhash": "e0a08005084d2825"
+        },
+        {
+          "slot": 3,
+          "tick": 18,
+          "relTick": 18,
+          "file": "frames/04_drill_apex_breach/kf_03_t0018.png",
+          "sha256": "539ae1356a0a449873a7ad9c0e4dc25ffb0d887db2e426ea3fcdb60e2cb4b462",
+          "dhash": "e141404808103020"
+        },
+        {
+          "slot": 4,
+          "tick": 24,
+          "relTick": 24,
+          "file": "frames/04_drill_apex_breach/kf_04_t0024.png",
+          "sha256": "d794be23ae0865ad6999664f5911e9f5bdb581a805cddc38f178b8096f5b442f",
+          "dhash": "e381c1889c042424"
+        },
+        {
+          "slot": 5,
+          "tick": 30,
+          "relTick": 30,
+          "file": "frames/04_drill_apex_breach/kf_05_t0030.png",
+          "sha256": "cb9540341134de0d6513bc6bc3c9a7fe1c0a73fa0379aaac00c2ca56bfb24832",
+          "dhash": "e40e029b0f102020"
+        },
+        {
+          "slot": 6,
+          "tick": 42,
+          "relTick": 42,
+          "file": "frames/04_drill_apex_breach/kf_06_t0042.png",
+          "sha256": "c2ae61818cb0f80cd5043057669a13286504abcbc79bb5f1f5dcc49e38c62b61",
+          "dhash": "e00008180c0e0f25"
+        },
+        {
+          "slot": 7,
+          "tick": 48,
+          "relTick": 48,
+          "file": "frames/04_drill_apex_breach/kf_07_t0048.png",
+          "sha256": "700217bef5cf75d1e685cf7b229917f542e1fa3c274132acd7ba5df153a8035d",
+          "dhash": "e000091818181d3c"
+        },
+        {
+          "slot": 8,
+          "tick": 54,
+          "relTick": 54,
+          "file": "frames/04_drill_apex_breach/kf_08_t0054.png",
+          "sha256": "6751563eb29c03e983e946df11c8d239d97d59553c910bfc3b9f1b348cc45537",
+          "dhash": "c000090818101d1c"
+        },
+        {
+          "slot": 9,
+          "tick": 60,
+          "relTick": 60,
+          "file": "frames/04_drill_apex_breach/kf_09_t0060.png",
+          "sha256": "2bb3a15e8b2bc29fa50ea13e2b3b8a504f090c923af9dee56ae806fe9c030f6b",
+          "dhash": "e00009086830313c"
+        },
+        {
+          "slot": 10,
+          "tick": 66,
+          "relTick": 66,
+          "file": "frames/04_drill_apex_breach/kf_10_t0066.png",
+          "sha256": "6edf716cff2efa944986666b967bbc7eca7803b41ea17a4113483bcb054b49b4",
+          "dhash": "e0000a0c48303138"
+        },
+        {
+          "slot": 11,
+          "tick": 72,
+          "relTick": 72,
+          "file": "frames/04_drill_apex_breach/kf_11_t0072.png",
+          "sha256": "464d543c0c23cbe653da6b64c995e86204b5f276b691b16c91a5cacc7c645f65",
+          "dhash": "e000080c48202038"
+        }
+      ],
+      "tolerances": {
+        "posPx": 1.0,
+        "endSpeed": 0.15,
+        "peakSpeed": 0.15,
+        "maxVisualDiffPct": 0.25
+      }
+    }
+  }
+}

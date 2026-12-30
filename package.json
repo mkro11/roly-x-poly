@@ -14,7 +14,13 @@
     "verify:visual": "node scripts/verify_visual.mjs",
     "validate:stages": "tsx scripts/validate_stage.ts",
     "render:blueprint": "tsx scripts/render_blueprint_svg.ts",
-    "build:atlas": "node scripts/run_python.mjs scripts/build_roly_atlas.py"
+    "build:atlas": "node scripts/run_python.mjs scripts/build_roly_atlas.py",
+    "qa:dev": "node scripts/qa_dev.mjs",
+    "qa:run": "node scripts/qa_run.mjs",
+    "qa:diff": "node scripts/run_python.mjs scripts/qa_diff.py",
+    "qa:golden": "node scripts/qa_run.mjs --check-baseline",
+    "qa:golden:update": "node scripts/qa_run.mjs --update-baseline",
+    "qa:soak": "node scripts/qa_run.mjs --scenario qa/scenarios/soak_perf_960x540.json --stride 15 --no-video --tag soak"
   },
   "dependencies": {
     "pixi.js": "^8.6.6"

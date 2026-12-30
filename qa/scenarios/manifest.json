@@ -1,0 +1,28 @@
+{
+  "scenarios": [
+    {
+      "id": "01_run_slope_roll",
+      "file": "qa/scenarios/01_run_slope_roll.json",
+      "title": "Run -> Downhill Slope Roll",
+      "description": "Runs right off spawn runway and rolls down Section 02 slope."
+    },
+    {
+      "id": "02_quarter_pipe_loop",
+      "file": "qa/scenarios/02_quarter_pipe_loop.json",
+      "title": "360 Loop Traversal",
+      "description": "Clears the Section 04 360-degree loop at high momentum."
+    },
+    {
+      "id": "03_grapple_swing",
+      "file": "qa/scenarios/03_grapple_swing.json",
+      "title": "Grapple Anchor Swing",
+      "description": "Latches and swings across Section 07 anchor ring."
+    },
+    {
+      "id": "04_drill_apex_breach",
+      "file": "qa/scenarios/04_drill_apex_breach.json",
+      "title": "Sub-Drill Apex Breach",
+      "description": "Dives underground and breaches upward at Hyper-Speed."
+    }
+  ]
+}

@@ -33,3 +33,14 @@ Before marking any task complete, run and report exact results:
 - **Visual, gameplay, rendering, or map edits:** also run `npm run verify:visual` (confirm `0` console errors, `0` page errors, no WebGL context loss, non-blank canvas variance pass)
 - **Stage blueprint or validator edits:** also run `npm run validate:stages -- <blueprint.json>`
 - **Python tooling edits:** also run `python3 -m py_compile` on modified scripts (pure Pillow — never add `numpy` as a required dependency).
+
+## 6. Demo / QA Harness (Human + Agent)
+- **Human interactive studio:** `npm run qa:dev` (cross-OS launcher opening `/?qa=1`, or press `F4` in any dev build) opens the right-hand QA Studio drawer with Pause / Live-Input Frame-Step (`+1f`/`+5f`/`+15f`), Slow-Mo (`0.25×`/`0.5×`/`1×`), 1-click Gym section warps, non-destructive Aux/mode toggles, `Take Ctrl`, live video capture, scenario replay, and `F8` **Save Repro JSON** (lossless 10s checkpoint + per-tick input repro; works anytime in `vite dev`, saving via `POST /__qa/save-repro` straight into `<artifacts>/qa/repros/`).
+- **Heavy artifact storage order:** `--out` → `ROLY_ARTIFACTS_DIR` → `/Volumes/KraneArchive1/roly-x-poly-artifacts` (when mounted & writable on macOS) → local `./artifacts` fallback.
+- **Agent headless runner:** `npm run qa:run` (or fast single-scenario loop `npm run qa:run -- --scenario <path>`) runs declarative scenarios deterministically via `window.__ROLY_DEBUG__` using a monotonic harness tick counter, closes Chromium/Vite before packing, and records run history for `npm run qa:diff`.
+- **Token-aware review order:**
+  1. Read `<artifacts>/qa/<timestamp>/digest.md` first (authoritative verdict + exact `sim/ren/frm p95` and heap delta).
+  2. Open only relevant `*_strip.png` filmstrip(s) or `baseline_diffs/diff_*.png`.
+  3. Open `*_timeline.jsonl` (exact per-event ticks) or `*.mp4` only when motion timing is ambiguous.
+- **Before/after patch verification:** run `npm run qa:diff` (auto-pairs the latest overlapping runs and aligns keyframes by `relTick`, generating pixel-diff heatmaps only when changed pixels exceed `0.1%`).
+- **Golden baselines & soak test:** `npm run qa:golden:update` locks passing scenarios into `qa/baselines/` (staged safely); `npm run qa:golden` checks tick-anchored regressions; `npm run qa:soak` runs the genuine **`960×540`** internal render target synthetic sprite/particle/RenderTexture soak test.

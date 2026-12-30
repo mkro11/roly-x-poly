@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "01_run_slope_roll",
+  "title": "Run -> Downhill Slope Roll",
+  "description": "Runs right off spawn runway and rolls down Section 02 slope to build Tier 2 momentum.",
+  "seed": 1337,
+  "start": {
+    "section": "01_runway",
+    "snapToGround": true,
+    "activeAux": 1
+  },
+  "totalTicks": 210,
+  "inputs": [
+    {
+      "startTick": 0,
+      "endTick": 209,
+      "input": { "right": true }
+    },
+    {
+      "startTick": 100,
+      "endTick": 205,
+      "input": { "down": true }
+    }
+  ],
+  "assertions": {
+    "minX": 1000,
+    "minPeakSpeed": 6.5,
+    "mustEmitEvents": ["roll"],
+    "mustNotRespawn": true
+  }
+}

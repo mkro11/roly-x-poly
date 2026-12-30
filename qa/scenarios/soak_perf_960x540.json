@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "id": "soak_perf_960x540",
+  "title": "960x540 Synthetic Render & Memory Soak",
+  "description": "Runs 300 ticks (5s @ 60Hz) at genuine 960x540 internal PixiJS render resolution with pooled synthetic sprites, particles, and RenderTexture decal chunks.",
+  "seed": 1337,
+  "viewport": { "w": 960, "h": 540 },
+  "stress": {
+    "sprites": 250,
+    "particles": 400,
+    "decalChunks": 4,
+    "renderWidth": 960,
+    "renderHeight": 540
+  },
+  "start": {
+    "section": "01_runway",
+    "snapToGround": true,
+    "activeAux": 1
+  },
+  "totalTicks": 300,
+  "inputs": [
+    {
+      "startTick": 0,
+      "endTick": 299,
+      "input": { "right": true }
+    },
+    {
+      "startTick": 100,
+      "endTick": 240,
+      "input": { "down": true }
+    }
+  ],
+  "assertions": {
+    "mustNotRespawn": true,
+    "maxSimP95Ms": 8.0,
+    "maxHeapDeltaMB": 40
+  }
+}

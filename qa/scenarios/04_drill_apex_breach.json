@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "id": "04_drill_apex_breach",
+  "title": "Sub-Drill Apex Breach",
+  "description": "Dives underground using Chitin Drill then steers upward to Apex Breach at Hyper-Speed.",
+  "seed": 1337,
+  "start": {
+    "x": 140,
+    "y": 260,
+    "snapToGround": true,
+    "activeAux": 6,
+    "facing": 1
+  },
+  "totalTicks": 72,
+  "inputs": [
+    {
+      "startTick": 0,
+      "endTick": 11,
+      "input": {
+        "auxHeld": true,
+        "aimOffset": { "dx": 80, "dy": 80 }
+      }
+    },
+    {
+      "startTick": 12,
+      "endTick": 38,
+      "input": {
+        "auxHeld": true,
+        "aimOffset": { "dx": 80, "dy": -100 }
+      }
+    }
+  ],
+  "assertions": {
+    "mustEmitEvents": ["drill_enter", "drill_breach"],
+    "minPeakSpeed": 10.0,
+    "mustNotRespawn": true
+  }
+}
