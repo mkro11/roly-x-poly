@@ -1,3 +1,7 @@
+> **NOTICE:** This document is a historical M0 benchmark note and may contain stale details (`424×240`, `48×48`, 3-aux scope).
+> [`docs/LOCKED_DECISIONS.md`](docs/LOCKED_DECISIONS.md) is the single source of truth and **supersedes** any conflicting details below.
+> Do not implement older conflicting sections without checking `docs/LOCKED_DECISIONS.md` first.
+
 # ROLY X POLY — Sonic Mania Movement Benchmark Lock (M0)
 
 ## Scope

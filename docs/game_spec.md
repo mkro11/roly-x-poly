@@ -1,3 +1,7 @@
+> **NOTICE:** This document is a historical/older spec and may contain stale details.
+> [`docs/LOCKED_DECISIONS.md`](LOCKED_DECISIONS.md) is the single source of truth and **supersedes** any conflicting details below.
+> Do not implement older conflicting sections without checking `docs/LOCKED_DECISIONS.md` first.
+
 # ROLY X POLY: Game Design & Core Movement Specification
 
 > **Game Title:** **ROLY X POLY** — 2D Momentum-Platformer × Horde-Survivor Roguelike (*Bugs in Space*)

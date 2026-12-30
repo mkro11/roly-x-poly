@@ -1,23 +1,26 @@
 #!/usr/bin/env python3
 """
-Build a 100% self-contained single-file HTML artifact for ROLY X POLY Movement Gym.
-Bundles src/standaloneEntry.ts via esbuild and losslessly embeds the 29-color
-indexed PNG sprite sheet + JSON atlas inline (zero fetch/CORS/external dependencies).
+LEGACY / FROZEN — DO NOT EXPAND.
+
+Bundles the frozen Canvas2D fork (src/standaloneEntry.ts) into a self-contained
+single-file HTML artifact for ROLY X POLY Movement Gym via esbuild and losslessly
+embeds the 29-color indexed PNG sprite sheet + JSON atlas inline.
 """
 from __future__ import annotations
 
 import base64
 import io
 import json
+import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 from PIL import Image
 
-ROOT = Path("/home/antigravity/roly-x-poly")
+ROOT = Path(__file__).resolve().parents[1]
 PNG_IN = ROOT / "public" / "assets" / "roly_sheet.png"
 JSON_IN = ROOT / "public" / "assets" / "roly_sheet.json"
 OUT_HTML = ROOT / "dist" / "roly_x_poly_movement_gym.html"
-TMP_JS = Path("/tmp/roly_standalone.js")
 
 
 def lossless_indexed_png_data_url(path: Path) -> tuple[str, int, int]:
@@ -52,22 +55,24 @@ def lossless_indexed_png_data_url(path: Path) -> tuple[str, int, int]:
 
 def main() -> None:
     OUT_HTML.parent.mkdir(parents=True, exist_ok=True)
-    subprocess.run(
-        [
-            "npx",
-            "esbuild",
-            "src/standaloneEntry.ts",
-            "--bundle",
-            "--minify",
-            "--format=iife",
-            "--target=es2022",
-            f"--outfile={TMP_JS}",
-        ],
-        cwd=ROOT,
-        check=True,
-    )
-    bundle_js = TMP_JS.read_text(encoding="utf-8")
-    TMP_JS.unlink(missing_ok=True)
+    npx_bin = shutil.which("npx") or "npx"
+    with tempfile.TemporaryDirectory(prefix="roly_standalone_") as tmp_dir:
+        tmp_js = Path(tmp_dir) / "roly_standalone.js"
+        subprocess.run(
+            [
+                npx_bin,
+                "esbuild",
+                "src/standaloneEntry.ts",
+                "--bundle",
+                "--minify",
+                "--format=iife",
+                "--target=es2022",
+                f"--outfile={tmp_js}",
+            ],
+            cwd=ROOT,
+            check=True,
+        )
+        bundle_js = tmp_js.read_text(encoding="utf-8")
 
     # Escape any accidental </script> sequence inside minified JS
     bundle_js = bundle_js.replace("</script>", "<\\/script>")

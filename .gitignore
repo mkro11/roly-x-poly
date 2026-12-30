@@ -6,3 +6,13 @@ dist/
 .vscode/
 .idea/
 coverage/
+
+references/*
+!references/README.md
+artifacts/
+test-results/
+.playwright/
+.venv/
+__pycache__/
+*.pyc
+.env*

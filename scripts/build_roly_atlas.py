@@ -7,27 +7,26 @@ crisp 1:1 Sonic Mania-grade PNG sprite sheet + PixiJS v8 JSON atlas, plus a
 """
 from __future__ import annotations
 
+import argparse
 import json
 import math
+import os
+import sys
 from collections import deque
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
-ART_DIR = Path(
-    "/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/b2fa5445-d59e-416e-9ad4-06bc51e3ce5f"
-)
-OUT_DIR = Path("/home/antigravity/roly-x-poly/public/assets")
-SCRATCH_DIR = ART_DIR / "scratch"
-OUT_DIR.mkdir(parents=True, exist_ok=True)
-SCRATCH_DIR.mkdir(parents=True, exist_ok=True)
+ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_OUT_DIR = ROOT / "public" / "assets"
+DEFAULT_SCRATCH_DIR = ROOT / "artifacts" / "sprites"
 
-RAW_SHEETS = {
-    "idle_walk": ART_DIR / "roly_strip_idle_walk_1798611989283.jpg",
-    "run_mach_old": ART_DIR / "roly_strip_run_mach_1798611986594.jpg",
-    "run_distinct": ART_DIR / "roly_strip_run_distinct_1798612010664.jpg",
-    "roll_action": ART_DIR / "roly_strip_roll_action_1798611988891.jpg",
-    "air_aux": ART_DIR / "roly_strip_air_aux_1798611989904.jpg",
-    "slide_wall": ART_DIR / "roly_strip_slide_wall_1798655260283.jpg",
+RAW_SHEET_FILENAMES = {
+    "idle_walk": "roly_strip_idle_walk_1798611989283.jpg",
+    "run_mach_old": "roly_strip_run_mach_1798611986594.jpg",
+    "run_distinct": "roly_strip_run_distinct_1798612010664.jpg",
+    "roll_action": "roly_strip_roll_action_1798611988891.jpg",
+    "air_aux": "roly_strip_air_aux_1798611989904.jpg",
+    "slide_wall": "roly_strip_slide_wall_1798655260283.jpg",
 }
 
 # Locked ROLY Master Palette (30 colors — crisp Sonic Mania style ramps)
@@ -440,8 +439,66 @@ def shift_mach_shimmer(cell: Image.Image, phase: int) -> Image.Image:
     return out
 
 
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Build ROLY sprite sheet atlas from raw 2x3 magenta-keyed source strips."
+    )
+    parser.add_argument(
+        "--raw-dir",
+        default=os.environ.get("ROLY_RAW_ART_DIR"),
+        help="Directory containing the raw .jpg source strips (or set ROLY_RAW_ART_DIR).",
+    )
+    parser.add_argument(
+        "--out-dir",
+        default=str(DEFAULT_OUT_DIR),
+        help=f"Output directory for atlas PNG/JSON (default: {DEFAULT_OUT_DIR}).",
+    )
+    parser.add_argument(
+        "--scratch-dir",
+        default=str(DEFAULT_SCRATCH_DIR),
+        help=f"Output directory for 4x contact sheet (default: {DEFAULT_SCRATCH_DIR}).",
+    )
+    return parser.parse_args()
+
+
 def main() -> None:
-    sheets = {k: Image.open(p) for k, p in RAW_SHEETS.items()}
+    args = parse_args()
+    if not args.raw_dir:
+        expected = "\n".join(f"  - {fn}" for fn in RAW_SHEET_FILENAMES.values())
+        print(
+            "Raw art source directory not provided.\n"
+            "Pass --raw-dir <path> or set the ROLY_RAW_ART_DIR environment variable.\n"
+            f"Expected raw .jpg source strips:\n{expected}",
+            file=sys.stderr,
+        )
+        raise SystemExit(1)
+
+    raw_dir = Path(args.raw_dir).expanduser().resolve()
+    if not raw_dir.is_dir():
+        print(
+            f"Raw art source directory does not exist: {raw_dir}\n"
+            "Pass --raw-dir <path> or set ROLY_RAW_ART_DIR to a valid directory.",
+            file=sys.stderr,
+        )
+        raise SystemExit(1)
+
+    raw_sheets = {k: raw_dir / fn for k, fn in RAW_SHEET_FILENAMES.items()}
+    missing = [f"{k}: {p.name}" for k, p in raw_sheets.items() if not p.is_file()]
+    if missing:
+        missing_list = "\n".join(f"  - {item}" for item in missing)
+        print(
+            f"Missing raw .jpg source strip(s) in {raw_dir}:\n{missing_list}\n"
+            "Provide all 6 source strips or update --raw-dir / ROLY_RAW_ART_DIR.",
+            file=sys.stderr,
+        )
+        raise SystemExit(1)
+
+    out_dir = Path(args.out_dir).expanduser().resolve()
+    scratch_dir = Path(args.scratch_dir).expanduser().resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    scratch_dir.mkdir(parents=True, exist_ok=True)
+
+    sheets = {k: Image.open(p) for k, p in raw_sheets.items()}
 
     # Extract raw cropped sprites
     idle_0_raw = extract_cell(sheets["idle_walk"], 0, 0)
@@ -563,18 +620,42 @@ def main() -> None:
     ]
 
     CELL_W, CELL_H = 64, 48
+    EXTRUDE = 2
+    STRIDE_W = CELL_W + EXTRUDE * 2
+    STRIDE_H = CELL_H + EXTRUDE * 2
     COLS = 8
     ROWS = math.ceil(len(frame_order) / COLS)
 
-    atlas = Image.new("RGBA", (COLS * CELL_W, ROWS * CELL_H), (0, 0, 0, 0))
+    atlas = Image.new("RGBA", (COLS * STRIDE_W, ROWS * STRIDE_H), (0, 0, 0, 0))
     json_frames = {}
 
     for idx, name in enumerate(frame_order):
         r = idx // COLS
         c = idx % COLS
-        fx = c * CELL_W
-        fy = r * CELL_H
-        atlas.alpha_composite(frames[name], (fx, fy))
+        fx = c * STRIDE_W + EXTRUDE
+        fy = r * STRIDE_H + EXTRUDE
+        cell = frames[name]
+        atlas.alpha_composite(cell, (fx, fy))
+        # Extrude edges and corners outward by EXTRUDE px to prevent bleed on zoom/rotate
+        top_edge = cell.crop((0, 0, CELL_W, 1))
+        bot_edge = cell.crop((0, CELL_H - 1, CELL_W, CELL_H))
+        left_edge = cell.crop((0, 0, 1, CELL_H))
+        right_edge = cell.crop((CELL_W - 1, 0, CELL_W, CELL_H))
+        for k in range(1, EXTRUDE + 1):
+            atlas.paste(top_edge, (fx, fy - k))
+            atlas.paste(bot_edge, (fx, fy + CELL_H - 1 + k))
+            atlas.paste(left_edge, (fx - k, fy))
+            atlas.paste(right_edge, (fx + CELL_W - 1 + k, fy))
+        tl = cell.getpixel((0, 0))
+        tr = cell.getpixel((CELL_W - 1, 0))
+        bl = cell.getpixel((0, CELL_H - 1))
+        br = cell.getpixel((CELL_W - 1, CELL_H - 1))
+        for dy in range(1, EXTRUDE + 1):
+            for dx in range(1, EXTRUDE + 1):
+                atlas.putpixel((fx - dx, fy - dy), tl)
+                atlas.putpixel((fx + CELL_W - 1 + dx, fy - dy), tr)
+                atlas.putpixel((fx - dx, fy + CELL_H - 1 + dy), bl)
+                atlas.putpixel((fx + CELL_W - 1 + dx, fy + CELL_H - 1 + dy), br)
         json_frames[name] = {
             "frame": {"x": fx, "y": fy, "w": CELL_W, "h": CELL_H},
             "rotated": False,
@@ -617,6 +698,7 @@ def main() -> None:
             "size": {"w": atlas.width, "h": atlas.height},
             "scale": "1",
             "cellSize": {"w": CELL_W, "h": CELL_H},
+            "extrudePx": EXTRUDE,
             "footBaselineY": 46,
             "centerX": 32,
             "rollCenterY": 31,
@@ -624,8 +706,8 @@ def main() -> None:
         },
     }
 
-    sheet_path = OUT_DIR / "roly_sheet.png"
-    json_path = OUT_DIR / "roly_sheet.json"
+    sheet_path = out_dir / "roly_sheet.png"
+    json_path = out_dir / "roly_sheet.json"
     atlas.save(sheet_path)
     json_path.write_text(json.dumps(atlas_json, indent=2))
 
@@ -676,7 +758,7 @@ def main() -> None:
         dims = f"{bb[2]-bb[0]}x{bb[3]-bb[1]}" if bb else "0x0"
         draw.text((ox + 2, oy + ZH + 2), f"{name} ({dims})", fill=(220, 232, 255, 255), font=font)
 
-    cs_path = SCRATCH_DIR / "roly_contact_sheet_4x.png"
+    cs_path = scratch_dir / "roly_contact_sheet_4x.png"
     cs.save(cs_path)
 
     print(f"Saved {sheet_path} ({atlas.size}), {json_path}")

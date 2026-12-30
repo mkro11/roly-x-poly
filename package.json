@@ -5,15 +5,24 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "npm run typecheck && vite build",
     "preview": "vite preview --port 5173 --host 127.0.0.1",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.scripts.json",
+    "setup:check": "node scripts/setup_check.mjs",
+    "verify:visual": "node scripts/verify_visual.mjs",
+    "validate:stages": "tsx scripts/validate_stage.ts",
+    "render:blueprint": "tsx scripts/render_blueprint_svg.ts",
+    "build:atlas": "node scripts/run_python.mjs scripts/build_roly_atlas.py"
   },
   "dependencies": {
     "pixi.js": "^8.6.6"
   },
   "devDependencies": {
+    "@types/node": "^26.6.12",
+    "playwright": "^1.66.1",
+    "tsx": "^4.23.18",
     "typescript": "^5.7.2",
     "vite": "^6.0.3",
     "vitest": "^2.1.8"
