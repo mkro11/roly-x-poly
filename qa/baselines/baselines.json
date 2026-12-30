@@ -1,11 +1,12 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "scenarios": {
     "01_run_slope_roll": {
       "id": "01_run_slope_roll",
       "seed": 1337,
       "totalTicks": 210,
       "stride": 6,
+      "traceFile": "traces/01_run_slope_roll.json",
       "endState": {
         "x": 1149.3,
         "y": 321.51,
@@ -110,8 +111,8 @@
           "tick": 210,
           "relTick": 210,
           "file": "frames/01_run_slope_roll/kf_11_t0210.png",
-          "sha256": "55484d4139967781f80b4df3faa48dac50f261822bb5bafdfdb7f665d52489c0",
-          "dhash": "e86971391808e2e2"
+          "sha256": "af405c0cfe289c64c0f94b7b267e3818b8f1caf91d949cafc84aab4d16677d88",
+          "dhash": "e86971391808e2e0"
         }
       ],
       "tolerances": {
@@ -126,6 +127,7 @@
       "seed": 1337,
       "totalTicks": 180,
       "stride": 6,
+      "traceFile": "traces/02_quarter_pipe_loop.json",
       "endState": {
         "x": 3176.06,
         "y": 296.36,
@@ -144,7 +146,7 @@
           "tick": 0,
           "relTick": 0,
           "file": "frames/02_quarter_pipe_loop/kf_00_t0000.png",
-          "sha256": "79de5ff0aacfd1613ef55f06254238616b857d78aa809ede47ef6183a82b2bc7",
+          "sha256": "32cff9f617f34a633c84c38f73d3e070c9b4a968d7fa5fd0be7ee701e451d170",
           "dhash": "e381010c8c8de0e4"
         },
         {
@@ -152,7 +154,7 @@
           "tick": 18,
           "relTick": 18,
           "file": "frames/02_quarter_pipe_loop/kf_01_t0018.png",
-          "sha256": "40222bb85f69287d356ae2f1686d2d81ba91b54f940ec5f290f4a1d50579e814",
+          "sha256": "6e2af7ceb03fef2361507d7f4163f1e25b569cb89b9b88090cc1ad4ebd69ce27",
           "dhash": "f312130b091cd1e1"
         },
         {
@@ -160,7 +162,7 @@
           "tick": 30,
           "relTick": 30,
           "file": "frames/02_quarter_pipe_loop/kf_02_t0030.png",
-          "sha256": "5019d8b57f82b93a5a4c12014ebc026af62fc54608d04630f13141b3fb32467c",
+          "sha256": "b2129b6e27c3b9028811b3a8cfb1c40461743a03c3d3cdb1f3bfd424ab9a6083",
           "dhash": "da93925a9e8ecaea"
         },
         {
@@ -168,7 +170,7 @@
           "tick": 48,
           "relTick": 48,
           "file": "frames/02_quarter_pipe_loop/kf_03_t0048.png",
-          "sha256": "4a9652ef3edce4d6a5f30e6975b76b3a31bc8dc6ca8d40049e192ef6a1629ed9",
+          "sha256": "96ce349cdafe27ac43a0c73c092c0132427a9bc0bedbd1f250509dff7e5dcba3",
           "dhash": "e03054d899d353f0"
         },
         {
@@ -176,7 +178,7 @@
           "tick": 66,
           "relTick": 66,
           "file": "frames/02_quarter_pipe_loop/kf_04_t0066.png",
-          "sha256": "507937cdc5ec3bb8c3637d97bd304d135a4e0d9de8a626dc406a9ff4f865c0d5",
+          "sha256": "a50084382ce71f3646d5044cc7e8e5c8bc6301a75423e8499bfa2fd31868a0cf",
           "dhash": "e000088e1e36b6b4"
         },
         {
@@ -184,7 +186,7 @@
           "tick": 84,
           "relTick": 84,
           "file": "frames/02_quarter_pipe_loop/kf_05_t0084.png",
-          "sha256": "7841acbd737d6841f40156d2411ed8d62fc534309a4d01f51ce7616abd10d211",
+          "sha256": "75cf38a512f5278926a908f5ceed2e74a2b1b7ee805d3db1512cec7f7450ca57",
           "dhash": "cf9bdbdb4a6ee4e5"
         },
         {
@@ -192,7 +194,7 @@
           "tick": 90,
           "relTick": 90,
           "file": "frames/02_quarter_pipe_loop/kf_06_t0090.png",
-          "sha256": "3844db282be57a0af7b1cb51bb5b120d1d6db00ded11421af5bd5bb27989b11c",
+          "sha256": "a3c19a0dce49c14ec134a456de31b226f626bdf82b051ef69e80c4f381e9a174",
           "dhash": "b42635b48d88e0f0"
         },
         {
@@ -232,8 +234,8 @@
           "tick": 180,
           "relTick": 180,
           "file": "frames/02_quarter_pipe_loop/kf_11_t0180.png",
-          "sha256": "76cc898bb68e8e5bd5bf06b51436fea1af40f2aaefd66416001c9f4fc9520b87",
-          "dhash": "c0008410183421e5"
+          "sha256": "14e1f8bb9357b8ea8fc36e1d1bb596dd6fffd935c867cbf56c36779c1d53a438",
+          "dhash": "c0008410183421e4"
         }
       ],
       "tolerances": {
@@ -248,6 +250,7 @@
       "seed": 1337,
       "totalTicks": 150,
       "stride": 6,
+      "traceFile": "traces/03_grapple_swing.json",
       "endState": {
         "x": 4583.81,
         "y": -45.77,
@@ -355,7 +358,7 @@
           "tick": 150,
           "relTick": 150,
           "file": "frames/03_grapple_swing/kf_11_t0150.png",
-          "sha256": "104c3b45ef8e31342fd47e1df35899d426102db7fa4bc847e8ca099606fee97f",
+          "sha256": "ba9ae8eb26d22476ae378d12cef52fcd882c22a4e17776ddea7fd054801b834b",
           "dhash": "cc0800040000d0c1"
         }
       ],
@@ -371,6 +374,7 @@
       "seed": 1337,
       "totalTicks": 72,
       "stride": 6,
+      "traceFile": "traces/04_drill_apex_breach.json",
       "endState": {
         "x": 584.69,
         "y": 74.78,
@@ -476,8 +480,869 @@
           "tick": 72,
           "relTick": 72,
           "file": "frames/04_drill_apex_breach/kf_11_t0072.png",
-          "sha256": "464d543c0c23cbe653da6b64c995e86204b5f276b691b16c91a5cacc7c645f65",
-          "dhash": "e000080c48202038"
+          "sha256": "852440a1fd223d6fee6af3b72533c692894cf2b95c272d0aed569da5d2705b0c",
+          "dhash": "e000080c48202138"
+        }
+      ],
+      "tolerances": {
+        "posPx": 1.0,
+        "endSpeed": 0.15,
+        "peakSpeed": 0.15,
+        "maxVisualDiffPct": 0.25
+      }
+    },
+    "05_glider_dive_swoop": {
+      "id": "05_glider_dive_swoop",
+      "seed": 1337,
+      "totalTicks": 210,
+      "stride": 6,
+      "traceFile": "traces/05_glider_dive_swoop.json",
+      "endState": {
+        "x": 6006.57,
+        "y": 361.6,
+        "speed": 13.326,
+        "animState": "MACH"
+      },
+      "peakSpeed": 17.291,
+      "uniqueEvents": [
+        "glide_start",
+        "glide_swoop_snap",
+        "hoop_boost",
+        "land"
+      ],
+      "keyframes": [
+        {
+          "slot": 0,
+          "tick": 0,
+          "relTick": 0,
+          "file": "frames/05_glider_dive_swoop/kf_00_t0000.png",
+          "sha256": "ef083327dfac71d98ff81c80eda6641eab81d75459059b34db543b11e60cfdab",
+          "dhash": "e400000c0c0c8999"
+        },
+        {
+          "slot": 1,
+          "tick": 18,
+          "relTick": 18,
+          "file": "frames/05_glider_dive_swoop/kf_01_t0018.png",
+          "sha256": "7b9f64c97d0580b0a178dd028c3bfc2be63bcf1107d31b29d697a828edafee05",
+          "dhash": "e400000c0c0c8999"
+        },
+        {
+          "slot": 2,
+          "tick": 36,
+          "relTick": 36,
+          "file": "frames/05_glider_dive_swoop/kf_02_t0036.png",
+          "sha256": "1decd48f44efb529e66fa4c03967f79fdeafa235665c118fdee423382e53f608",
+          "dhash": "e400000c0c1c5999"
+        },
+        {
+          "slot": 3,
+          "tick": 48,
+          "relTick": 48,
+          "file": "frames/05_glider_dive_swoop/kf_03_t0048.png",
+          "sha256": "8b420d12c96796e1f38f919d4842edb8ba5e7e950e50df5f61fbad43c74269a7",
+          "dhash": "e400000c0c1c92f2"
+        },
+        {
+          "slot": 4,
+          "tick": 60,
+          "relTick": 60,
+          "file": "frames/05_glider_dive_swoop/kf_04_t0060.png",
+          "sha256": "2b0a778c24e9b193a6d5f158663de847c91fa9b9c9e58ba1a6565384f521ee47",
+          "dhash": "e400206068486cec"
+        },
+        {
+          "slot": 5,
+          "tick": 66,
+          "relTick": 66,
+          "file": "frames/05_glider_dive_swoop/kf_05_t0066.png",
+          "sha256": "54c6b7219384dedbfd285ce844c68ca823fde73083207069da2f559ea03db9bd",
+          "dhash": "e400c0f8d8c8d8c0"
+        },
+        {
+          "slot": 6,
+          "tick": 78,
+          "relTick": 78,
+          "file": "frames/05_glider_dive_swoop/kf_06_t0078.png",
+          "sha256": "2a74e333af0a0431c6c6f1c283e4befd4b6b39745146da823a57c48fba12b00f",
+          "dhash": "e8466677171ed8c0"
+        },
+        {
+          "slot": 7,
+          "tick": 84,
+          "relTick": 84,
+          "file": "frames/05_glider_dive_swoop/kf_07_t0084.png",
+          "sha256": "846d1037aa45ae20fbbd07300f4127ee508e17509c99a15185bdb68475c7929e",
+          "dhash": "c8888c0e1830e8c0"
+        },
+        {
+          "slot": 8,
+          "tick": 126,
+          "relTick": 126,
+          "file": "frames/05_glider_dive_swoop/kf_08_t0126.png",
+          "sha256": "aadba79e55547f08c7edc947642f7751875d8b7d3f5a4a3ce1b9ebcdbadaa397",
+          "dhash": "98188825051195c4"
+        },
+        {
+          "slot": 9,
+          "tick": 156,
+          "relTick": 156,
+          "file": "frames/05_glider_dive_swoop/kf_09_t0156.png",
+          "sha256": "043d40475ada419d9988372442f9711f4433e6b85757370dc55500171c0f8f89",
+          "dhash": "c320681a160ec6ce"
+        },
+        {
+          "slot": 10,
+          "tick": 168,
+          "relTick": 168,
+          "file": "frames/05_glider_dive_swoop/kf_10_t0168.png",
+          "sha256": "f8515a18601524e53995afaf43b23f02c86c6fabf3198f1b9920b0aaec48cd03",
+          "dhash": "c0181c12320a3ada"
+        },
+        {
+          "slot": 11,
+          "tick": 210,
+          "relTick": 210,
+          "file": "frames/05_glider_dive_swoop/kf_11_t0210.png",
+          "sha256": "4bb0827141c0c7afe71b1d41b7cabf59d2b9b01caa8794e35406c6499e7a51ab",
+          "dhash": "da1b3307adade9e8"
+        }
+      ],
+      "tolerances": {
+        "posPx": 1.0,
+        "endSpeed": 0.15,
+        "peakSpeed": 0.15,
+        "maxVisualDiffPct": 0.25
+      }
+    },
+    "06_antigrav_ceiling_roll": {
+      "id": "06_antigrav_ceiling_roll",
+      "seed": 1337,
+      "totalTicks": 160,
+      "stride": 6,
+      "traceFile": "traces/06_antigrav_ceiling_roll.json",
+      "endState": {
+        "x": 3612.79,
+        "y": 291,
+        "speed": 3.965,
+        "animState": "RUN"
+      },
+      "peakSpeed": 11.494,
+      "uniqueEvents": [
+        "antigrav_flip",
+        "dive_curl",
+        "drop_curl_release",
+        "land",
+        "roll"
+      ],
+      "keyframes": [
+        {
+          "slot": 0,
+          "tick": 0,
+          "relTick": 0,
+          "file": "frames/06_antigrav_ceiling_roll/kf_00_t0000.png",
+          "sha256": "451cddbb018ec8af0d2ddc152978f99e5e35ec0cf20e7b42ee404f2f1d05869e",
+          "dhash": "c3438ccc2c026062"
+        },
+        {
+          "slot": 1,
+          "tick": 6,
+          "relTick": 6,
+          "file": "frames/06_antigrav_ceiling_roll/kf_01_t0006.png",
+          "sha256": "ab0c01d7de95f0dcaaa05b9decc6cf295dbd206446620d35334cfd1b22a81aef",
+          "dhash": "c3838ccc2c026062"
+        },
+        {
+          "slot": 2,
+          "tick": 12,
+          "relTick": 12,
+          "file": "frames/06_antigrav_ceiling_roll/kf_02_t0012.png",
+          "sha256": "c1b4e4ee2660d065eaef7c3eedf25c5748544c9e31ec1bb58324da50cb7abd0a",
+          "dhash": "c3838ccc2c026062"
+        },
+        {
+          "slot": 3,
+          "tick": 30,
+          "relTick": 30,
+          "file": "frames/06_antigrav_ceiling_roll/kf_03_t0030.png",
+          "sha256": "20bbcef79bbafe816f75d2f8eb25259722c4c506eab768cedead87682ad2dbd4",
+          "dhash": "c3838ccc28026062"
+        },
+        {
+          "slot": 4,
+          "tick": 42,
+          "relTick": 42,
+          "file": "frames/06_antigrav_ceiling_roll/kf_04_t0042.png",
+          "sha256": "1996149b545826368340c1fc01d38c70a38ee2bbd5a5cbf715a0d61d3b850a73",
+          "dhash": "c3838ccc2c026062"
+        },
+        {
+          "slot": 5,
+          "tick": 66,
+          "relTick": 66,
+          "file": "frames/06_antigrav_ceiling_roll/kf_05_t0066.png",
+          "sha256": "914ffa65b55814bae371d30fa2d3c9014d4f690b01add4c98f45900918bfde38",
+          "dhash": "c343888c6c046064"
+        },
+        {
+          "slot": 6,
+          "tick": 78,
+          "relTick": 78,
+          "file": "frames/06_antigrav_ceiling_roll/kf_06_t0078.png",
+          "sha256": "071a285a41aaac027ea12dd7225f40d8c59a4af97d18570d32928e6e4fc20b23",
+          "dhash": "86061808c8086068"
+        },
+        {
+          "slot": 7,
+          "tick": 108,
+          "relTick": 108,
+          "file": "frames/06_antigrav_ceiling_roll/kf_07_t0108.png",
+          "sha256": "d1d307f8e40eedc210f3bfc21a77edfa1ea4b1349f5a2166d5215c4c2733bab9",
+          "dhash": "d2ce8a76569e4040"
+        },
+        {
+          "slot": 8,
+          "tick": 114,
+          "relTick": 114,
+          "file": "frames/06_antigrav_ceiling_roll/kf_08_t0114.png",
+          "sha256": "836cd6feda8548268b5b29eaa6aaf22d2ddb61016d0a064b7080c484ebc162ea",
+          "dhash": "a7359d9d4ded1c5c"
+        },
+        {
+          "slot": 9,
+          "tick": 144,
+          "relTick": 144,
+          "file": "frames/06_antigrav_ceiling_roll/kf_09_t0144.png",
+          "sha256": "56eed347a96276ef3b3f8bd9835c156e1efcacac0edd722a77a835155e6ab33a",
+          "dhash": "9b1ac642360a8e4e"
+        },
+        {
+          "slot": 10,
+          "tick": 150,
+          "relTick": 150,
+          "file": "frames/06_antigrav_ceiling_roll/kf_10_t0150.png",
+          "sha256": "634f0028600d5809420f459be99340d00b2f2e913021ee6712a09cfb228dc6ed",
+          "dhash": "eb6713338fcf4040"
+        },
+        {
+          "slot": 11,
+          "tick": 160,
+          "relTick": 160,
+          "file": "frames/06_antigrav_ceiling_roll/kf_11_t0160.png",
+          "sha256": "c5056435967c5a2138456026f3ecd8e7767ba53830c4e556bbce05a17093916a",
+          "dhash": "f5b108194d634040"
+        }
+      ],
+      "tolerances": {
+        "posPx": 1.0,
+        "endSpeed": 0.15,
+        "peakSpeed": 0.15,
+        "maxVisualDiffPct": 0.25
+      }
+    },
+    "07_phase_blink_barrier": {
+      "id": "07_phase_blink_barrier",
+      "seed": 1337,
+      "totalTicks": 18,
+      "stride": 6,
+      "traceFile": "traces/07_phase_blink_barrier.json",
+      "endState": {
+        "x": 616.8,
+        "y": 189.06,
+        "speed": 8.801,
+        "animState": "JUMP_FALL"
+      },
+      "peakSpeed": 16,
+      "uniqueEvents": [
+        "barrier_phase",
+        "blink"
+      ],
+      "keyframes": [
+        {
+          "slot": 0,
+          "tick": 0,
+          "relTick": 0,
+          "file": "frames/07_phase_blink_barrier/kf_00_t0000.png",
+          "sha256": "56e809cc47bedc42ed4cb175e5c50ce47200cc72a5e4b4b93b5f555fc3c83d4d",
+          "dhash": "e0a1098c0c074372"
+        },
+        {
+          "slot": 1,
+          "tick": 6,
+          "relTick": 6,
+          "file": "frames/07_phase_blink_barrier/kf_01_t0006.png",
+          "sha256": "4f1a6412da788fef384490f0187bc6761020fa0171b74a30dd3c92bb590c6204",
+          "dhash": "e000311c1c1c6f64"
+        },
+        {
+          "slot": 2,
+          "tick": 12,
+          "relTick": 12,
+          "file": "frames/07_phase_blink_barrier/kf_02_t0012.png",
+          "sha256": "feec448afc68afd851818bf1a12272ca952a0c2d441a6e50cc747d3b5eb4b9b7",
+          "dhash": "e000602828387e61"
+        },
+        {
+          "slot": 3,
+          "tick": 18,
+          "relTick": 18,
+          "file": "frames/07_phase_blink_barrier/kf_03_t0018.png",
+          "sha256": "f89fb26496046878899d42710e68726eb1178a9ba46153447afbe80a4d9fc802",
+          "dhash": "e000804848397d64"
+        }
+      ],
+      "tolerances": {
+        "posPx": 1.0,
+        "endSpeed": 0.15,
+        "peakSpeed": 0.15,
+        "maxVisualDiffPct": 0.25
+      }
+    },
+    "08_piston_super_pogo": {
+      "id": "08_piston_super_pogo",
+      "seed": 1337,
+      "totalTicks": 48,
+      "stride": 6,
+      "traceFile": "traces/08_piston_super_pogo.json",
+      "endState": {
+        "x": 349.17,
+        "y": -68.66,
+        "speed": 5.145,
+        "animState": "JUMP_RISE"
+      },
+      "peakSpeed": 12.251,
+      "uniqueEvents": [
+        "pogo_blast",
+        "pogo_super"
+      ],
+      "keyframes": [
+        {
+          "slot": 0,
+          "tick": 0,
+          "relTick": 0,
+          "file": "frames/08_piston_super_pogo/kf_00_t0000.png",
+          "sha256": "e3e1677124da8c222dc7e121ad35cad3a518f3b6ffcd5e909495a18de93b7c0d",
+          "dhash": "e18020b030226262"
+        },
+        {
+          "slot": 1,
+          "tick": 6,
+          "relTick": 6,
+          "file": "frames/08_piston_super_pogo/kf_01_t0006.png",
+          "sha256": "3f1c0d49c4fa8e6d4e057828ca171f118385913d6ccd8459b2094d94a5599261",
+          "dhash": "e081a03030a02262"
+        },
+        {
+          "slot": 2,
+          "tick": 12,
+          "relTick": 12,
+          "file": "frames/08_piston_super_pogo/kf_02_t0012.png",
+          "sha256": "d42731ca517408cb78664e000c8e8d8eb66c10c13674f250abc066781874207b",
+          "dhash": "e080303130207060"
+        },
+        {
+          "slot": 3,
+          "tick": 18,
+          "relTick": 18,
+          "file": "frames/08_piston_super_pogo/kf_03_t0018.png",
+          "sha256": "8d58837c5b3c909a9bbce6f670caaa799c1b36f2590e98e43104ce6a517f23e9",
+          "dhash": "d08031a0a0202060"
+        },
+        {
+          "slot": 4,
+          "tick": 24,
+          "relTick": 24,
+          "file": "frames/08_piston_super_pogo/kf_04_t0024.png",
+          "sha256": "ca398d84311215102c3689aa84aca7d85c8ebb1c0e37a7a52503e54980ae36e3",
+          "dhash": "e0809190a0016060"
+        },
+        {
+          "slot": 5,
+          "tick": 30,
+          "relTick": 30,
+          "file": "frames/08_piston_super_pogo/kf_05_t0030.png",
+          "sha256": "d43ed65b99a76fc1d56c355fbdb82c54da7a547458063bbe9ff72af1aa6be57d",
+          "dhash": "e088999880016060"
+        },
+        {
+          "slot": 6,
+          "tick": 36,
+          "relTick": 36,
+          "file": "frames/08_piston_super_pogo/kf_06_t0036.png",
+          "sha256": "2c9a8a405cfa67a595ac2257951b9c09e4703c024214bcf9cba8ed95841adb74",
+          "dhash": "c808088000026161"
+        },
+        {
+          "slot": 7,
+          "tick": 42,
+          "relTick": 42,
+          "file": "frames/08_piston_super_pogo/kf_07_t0042.png",
+          "sha256": "4de0d3cc7ee4a6188aa3ba275a42b13cd6dfe631715893dce50070297a771465",
+          "dhash": "d818008000046363"
+        },
+        {
+          "slot": 8,
+          "tick": 48,
+          "relTick": 48,
+          "file": "frames/08_piston_super_pogo/kf_08_t0048.png",
+          "sha256": "b02584ef77546f722abef00d3972c8b23f39b9a8ec53741f22ad509d3e50c096",
+          "dhash": "c808008000046362"
+        }
+      ],
+      "tolerances": {
+        "posPx": 1.0,
+        "endSpeed": 0.15,
+        "peakSpeed": 0.15,
+        "maxVisualDiffPct": 0.25
+      }
+    },
+    "09_thruster_overburn": {
+      "id": "09_thruster_overburn",
+      "seed": 1337,
+      "totalTicks": 110,
+      "stride": 6,
+      "traceFile": "traces/09_thruster_overburn.json",
+      "endState": {
+        "x": 434.02,
+        "y": -805.5,
+        "speed": 7.262,
+        "animState": "JUMP_RISE"
+      },
+      "peakSpeed": 13.399,
+      "uniqueEvents": [
+        "aux_overheat",
+        "thruster_overburn"
+      ],
+      "keyframes": [
+        {
+          "slot": 0,
+          "tick": 0,
+          "relTick": 0,
+          "file": "frames/09_thruster_overburn/kf_00_t0000.png",
+          "sha256": "61e12b6e1e4c2c06c2aad498b44b4ac527d13911b55f8bd4cd5ac342a33d10ff",
+          "dhash": "e18020b030222232"
+        },
+        {
+          "slot": 1,
+          "tick": 12,
+          "relTick": 12,
+          "file": "frames/09_thruster_overburn/kf_01_t0012.png",
+          "sha256": "21fce58ffa02709721fd3a060ccde2a7e80cbc95bf34f94171aafa3b8f49954a",
+          "dhash": "d080b1b030803030"
+        },
+        {
+          "slot": 2,
+          "tick": 18,
+          "relTick": 18,
+          "file": "frames/09_thruster_overburn/kf_02_t0018.png",
+          "sha256": "736e7f069e018eb6dde378dac6f7120df6de9acebae87f44dbf1a922b6b902dd",
+          "dhash": "d0919091b0a03030"
+        },
+        {
+          "slot": 3,
+          "tick": 30,
+          "relTick": 30,
+          "file": "frames/09_thruster_overburn/kf_03_t0030.png",
+          "sha256": "3a7740791aa9051fd3af91358523b7cf8676fb2ccc5ca2947aff1f67df0cc2af",
+          "dhash": "d098999090013030"
+        },
+        {
+          "slot": 4,
+          "tick": 42,
+          "relTick": 42,
+          "file": "frames/09_thruster_overburn/kf_04_t0042.png",
+          "sha256": "681c02fdef7c64dc3029ea5dc0887287193ef3db3bfb67b0aed3f8a23bcd9601",
+          "dhash": "d880818080013030"
+        },
+        {
+          "slot": 5,
+          "tick": 54,
+          "relTick": 54,
+          "file": "frames/09_thruster_overburn/kf_05_t0054.png",
+          "sha256": "b7f0eb147dba6845e8df9acaca3593a388900df4d0af815bf04071819c49e2ea",
+          "dhash": "e080808080013030"
+        },
+        {
+          "slot": 6,
+          "tick": 60,
+          "relTick": 60,
+          "file": "frames/09_thruster_overburn/kf_06_t0060.png",
+          "sha256": "a22c30de65dc301ab0f40585c13d2e2e5bd75fc066e845f59f0481069d95c982",
+          "dhash": "e000008000033131"
+        },
+        {
+          "slot": 7,
+          "tick": 72,
+          "relTick": 72,
+          "file": "frames/09_thruster_overburn/kf_07_t0072.png",
+          "sha256": "06d0d21f718e1b4231f0897adf5e96a98850dad3d477d8d3eb0553f81653831d",
+          "dhash": "e000008000023131"
+        },
+        {
+          "slot": 8,
+          "tick": 84,
+          "relTick": 84,
+          "file": "frames/09_thruster_overburn/kf_08_t0084.png",
+          "sha256": "ca431d09c58545fcf889b5b90d254d2eb113224441f650aba7caf96b457cb794",
+          "dhash": "e0000080000223b2"
+        },
+        {
+          "slot": 9,
+          "tick": 96,
+          "relTick": 96,
+          "file": "frames/09_thruster_overburn/kf_09_t0096.png",
+          "sha256": "f7f6c07a9d60c250df679b5bc7cfdae422c6a89ac9b21e3aaafda17e31b83b03",
+          "dhash": "e0000000000c2636"
+        },
+        {
+          "slot": 10,
+          "tick": 102,
+          "relTick": 102,
+          "file": "frames/09_thruster_overburn/kf_10_t0102.png",
+          "sha256": "467f50bc565d152a34634a77cadbdffab1b78f11edbc7e0288a7042a2e0219b8",
+          "dhash": "e0000000000c2434"
+        },
+        {
+          "slot": 11,
+          "tick": 110,
+          "relTick": 110,
+          "file": "frames/09_thruster_overburn/kf_11_t0110.png",
+          "sha256": "8797276c902da7fe2ac6e27ca9bcdc9330016922b73de74ecc310c85f1908396",
+          "dhash": "e000000000182524"
+        }
+      ],
+      "tolerances": {
+        "posPx": 1.0,
+        "endSpeed": 0.15,
+        "peakSpeed": 0.15,
+        "maxVisualDiffPct": 0.25
+      }
+    },
+    "10_gyro_shell_base_slide": {
+      "id": "10_gyro_shell_base_slide",
+      "seed": 1337,
+      "totalTicks": 150,
+      "stride": 6,
+      "traceFile": "traces/10_gyro_shell_base_slide.json",
+      "endState": {
+        "x": 450.47,
+        "y": 245,
+        "speed": 2.299,
+        "animState": "RUN"
+      },
+      "peakSpeed": 3.605,
+      "uniqueEvents": [
+        "gyro_roll",
+        "slide"
+      ],
+      "keyframes": [
+        {
+          "slot": 0,
+          "tick": 0,
+          "relTick": 0,
+          "file": "frames/10_gyro_shell_base_slide/kf_00_t0000.png",
+          "sha256": "10f4497eed74f1dc0300406b9bc042367d41ac45c639f86ec8d9659b5abedeb5",
+          "dhash": "e180202020223212"
+        },
+        {
+          "slot": 1,
+          "tick": 12,
+          "relTick": 12,
+          "file": "frames/10_gyro_shell_base_slide/kf_01_t0012.png",
+          "sha256": "78f275aee70003a7834d28546599567e46616d6fa293b1d572d81d30315bca05",
+          "dhash": "e180203020223212"
+        },
+        {
+          "slot": 2,
+          "tick": 30,
+          "relTick": 30,
+          "file": "frames/10_gyro_shell_base_slide/kf_02_t0030.png",
+          "sha256": "21d150c575944d379964e10827c97b0f17eb40a9ccb2d13638db1014929aa50c",
+          "dhash": "e180203030223212"
+        },
+        {
+          "slot": 3,
+          "tick": 42,
+          "relTick": 42,
+          "file": "frames/10_gyro_shell_base_slide/kf_03_t0042.png",
+          "sha256": "b1f5330e57561b3855c90b4c3c36a231d01ddd50832a213c5c9d72a47cf95951",
+          "dhash": "e180207010223212"
+        },
+        {
+          "slot": 4,
+          "tick": 54,
+          "relTick": 54,
+          "file": "frames/10_gyro_shell_base_slide/kf_04_t0054.png",
+          "sha256": "d7782c071aae8cbf25a876da49d5983467b5e32ad3870d8d30171372e7a5bdd0",
+          "dhash": "e180205018223212"
+        },
+        {
+          "slot": 5,
+          "tick": 66,
+          "relTick": 66,
+          "file": "frames/10_gyro_shell_base_slide/kf_05_t0066.png",
+          "sha256": "539703941aef5da1bf56740fb9feb8028368a69a4c4ff092cb00d425d8710d62",
+          "dhash": "e180206828223212"
+        },
+        {
+          "slot": 6,
+          "tick": 84,
+          "relTick": 84,
+          "file": "frames/10_gyro_shell_base_slide/kf_06_t0084.png",
+          "sha256": "23bf621c0780c06707f4bf03b796d3bc522a1fef21eccaf47f6a2661290db833",
+          "dhash": "e38161616c2c3414"
+        },
+        {
+          "slot": 7,
+          "tick": 96,
+          "relTick": 96,
+          "file": "frames/10_gyro_shell_base_slide/kf_07_t0096.png",
+          "sha256": "1a36bcd3f93f4b65794e10424e3c0cc5d5fb4e470120cf082814e5ee5b06f132",
+          "dhash": "e381c1636c2c3414"
+        },
+        {
+          "slot": 8,
+          "tick": 108,
+          "relTick": 108,
+          "file": "frames/10_gyro_shell_base_slide/kf_08_t0108.png",
+          "sha256": "e3649077f092290b9aba0f92c05de60b22454757b7d19f3c95e79f23d5b52cb2",
+          "dhash": "e683c3436c283818"
+        },
+        {
+          "slot": 9,
+          "tick": 120,
+          "relTick": 120,
+          "file": "frames/10_gyro_shell_base_slide/kf_09_t0120.png",
+          "sha256": "172d7b2b507771720be2262ac73d467b568bb4307995fda2631e79251294ac22",
+          "dhash": "c682434f2d293919"
+        },
+        {
+          "slot": 10,
+          "tick": 138,
+          "relTick": 138,
+          "file": "frames/10_gyro_shell_base_slide/kf_10_t0138.png",
+          "sha256": "75d5bb26a968ae6bf8e773f6578a240ddcfdd5869595296e5d5319dfabd39b47",
+          "dhash": "cc8447072f203010"
+        },
+        {
+          "slot": 11,
+          "tick": 150,
+          "relTick": 150,
+          "file": "frames/10_gyro_shell_base_slide/kf_11_t0150.png",
+          "sha256": "91d221a0d72f5e234309b63058cf3ea64d70a686d997983d794c6846aaeb1c61",
+          "dhash": "da8c0f0f2f223210"
+        }
+      ],
+      "tolerances": {
+        "posPx": 1.0,
+        "endSpeed": 0.15,
+        "peakSpeed": 0.15,
+        "maxVisualDiffPct": 0.25
+      }
+    },
+    "11_wall_shaft_jumps": {
+      "id": "11_wall_shaft_jumps",
+      "seed": 1337,
+      "totalTicks": 100,
+      "stride": 6,
+      "traceFile": "traces/11_wall_shaft_jumps.json",
+      "endState": {
+        "x": 5980,
+        "y": 132.85,
+        "speed": 1.65,
+        "animState": "WALL_SLIDE"
+      },
+      "peakSpeed": 8.504,
+      "uniqueEvents": [
+        "wall_jump",
+        "wall_slide"
+      ],
+      "keyframes": [
+        {
+          "slot": 0,
+          "tick": 0,
+          "relTick": 0,
+          "file": "frames/11_wall_shaft_jumps/kf_00_t0000.png",
+          "sha256": "486862265254540a30903862223e0be9a9bb7341caf7811b8d3871dcf645d8b4",
+          "dhash": "d21252da0a72f6c6"
+        },
+        {
+          "slot": 1,
+          "tick": 12,
+          "relTick": 12,
+          "file": "frames/11_wall_shaft_jumps/kf_01_t0012.png",
+          "sha256": "27eafc6da82ea5af7b109e844fee5d5004e2747a7db21949d2e29682aabb5a6b",
+          "dhash": "a90939590b2b73c7"
+        },
+        {
+          "slot": 2,
+          "tick": 18,
+          "relTick": 18,
+          "file": "frames/11_wall_shaft_jumps/kf_02_t0018.png",
+          "sha256": "e181089d129ec98fa960e236392d096423431956c0c810f19cbf820b639a3ae4",
+          "dhash": "a9093909093be2c6"
+        },
+        {
+          "slot": 3,
+          "tick": 30,
+          "relTick": 30,
+          "file": "frames/11_wall_shaft_jumps/kf_03_t0030.png",
+          "sha256": "ddf231d955cce836b860534cc961046af89a238d0a5bb454990b09b540ad6e8a",
+          "dhash": "d31333171373d7c7"
+        },
+        {
+          "slot": 4,
+          "tick": 36,
+          "relTick": 36,
+          "file": "frames/11_wall_shaft_jumps/kf_04_t0036.png",
+          "sha256": "1d42eafa95368751c5a5b17c4cb98ce8db918bc586ef95730f121e453f5420a4",
+          "dhash": "f21272d21272f6c6"
+        },
+        {
+          "slot": 5,
+          "tick": 48,
+          "relTick": 48,
+          "file": "frames/11_wall_shaft_jumps/kf_05_t0048.png",
+          "sha256": "92185d0b2eb824af151d2ec33344d5eaee4d98a52e730d9c172b211d0f7a58ef",
+          "dhash": "f21212f29232f6c6"
+        },
+        {
+          "slot": 6,
+          "tick": 54,
+          "relTick": 54,
+          "file": "frames/11_wall_shaft_jumps/kf_06_t0054.png",
+          "sha256": "1ba2d842a29fee5ac4a85e4b2acbffc57a45714d99e8367f668f1872d7291d1b",
+          "dhash": "e03313173313b3f7"
+        },
+        {
+          "slot": 7,
+          "tick": 78,
+          "relTick": 78,
+          "file": "frames/11_wall_shaft_jumps/kf_07_t0078.png",
+          "sha256": "f7c352f79910b4ee8364312dd7bef533d861ed77577c55992fe705ab18d9fc2b",
+          "dhash": "1400090909391bdb"
+        },
+        {
+          "slot": 8,
+          "tick": 84,
+          "relTick": 84,
+          "file": "frames/11_wall_shaft_jumps/kf_08_t0084.png",
+          "sha256": "7c570bffac354fb2413050931a31540adcfa46a57846ae60ce9af419add9c3ec",
+          "dhash": "1400090909392bcb"
+        },
+        {
+          "slot": 9,
+          "tick": 90,
+          "relTick": 90,
+          "file": "frames/11_wall_shaft_jumps/kf_09_t0090.png",
+          "sha256": "905d035846b3f21bd1698171d6dd46f15f096ea712249e7e8fb01aa574752144",
+          "dhash": "1400a10909392bcb"
+        },
+        {
+          "slot": 10,
+          "tick": 96,
+          "relTick": 96,
+          "file": "frames/11_wall_shaft_jumps/kf_10_t0096.png",
+          "sha256": "e2eb287671caed7e6d0724a6c52fbdf0c5067db50ed88b80a3ed9d379cde4916",
+          "dhash": "1400800909393bdb"
+        },
+        {
+          "slot": 11,
+          "tick": 100,
+          "relTick": 100,
+          "file": "frames/11_wall_shaft_jumps/kf_11_t0100.png",
+          "sha256": "4fe9bb16d8891b6147940e186bde2a3fa3d99e6248a403aea06feb21cfc8f713",
+          "dhash": "1500810909397bd8"
+        }
+      ],
+      "tolerances": {
+        "posPx": 1.0,
+        "endSpeed": 0.15,
+        "peakSpeed": 0.15,
+        "maxVisualDiffPct": 0.25
+      }
+    },
+    "12_catwalk_drop_through": {
+      "id": "12_catwalk_drop_through",
+      "seed": 1337,
+      "totalTicks": 42,
+      "stride": 6,
+      "traceFile": "traces/12_catwalk_drop_through.json",
+      "endState": {
+        "x": 3663.08,
+        "y": 365,
+        "speed": 7.74,
+        "animState": "ROLL"
+      },
+      "peakSpeed": 8.2,
+      "uniqueEvents": [
+        "dive_curl",
+        "drop_curl_release"
+      ],
+      "keyframes": [
+        {
+          "slot": 0,
+          "tick": 0,
+          "relTick": 0,
+          "file": "frames/12_catwalk_drop_through/kf_00_t0000.png",
+          "sha256": "79e3bb55d06e4a91ce1c7ac6e971949cf951d754af7f6c5504b5a584fa2fc416",
+          "dhash": "04248383888c2084"
+        },
+        {
+          "slot": 1,
+          "tick": 6,
+          "relTick": 6,
+          "file": "frames/12_catwalk_drop_through/kf_01_t0006.png",
+          "sha256": "312a605d23d2e127b7701c3b67c029e3adf28319c1190ac87b0b2a9f176481c3",
+          "dhash": "04248383888c2084"
+        },
+        {
+          "slot": 2,
+          "tick": 12,
+          "relTick": 12,
+          "file": "frames/12_catwalk_drop_through/kf_02_t0012.png",
+          "sha256": "6cb789ba268e8dda82bac82f40020893f73ccaf0ff8308a93d4c3bec78d3dca6",
+          "dhash": "04240383888c2884"
+        },
+        {
+          "slot": 3,
+          "tick": 18,
+          "relTick": 18,
+          "file": "frames/12_catwalk_drop_through/kf_03_t0018.png",
+          "sha256": "c86b47e6475249f9391a2e1bd088eba5fa6ae1caddb885a3e9bad67c241fac2f",
+          "dhash": "e40383888c0d88e0"
+        },
+        {
+          "slot": 4,
+          "tick": 24,
+          "relTick": 24,
+          "file": "frames/12_catwalk_drop_through/kf_04_t0024.png",
+          "sha256": "ee87c514dd71c7fdb6d9562bdd9a4ed4387631f4156ec95b4bcf3cf96217596f",
+          "dhash": "c20614984c08c8e8"
+        },
+        {
+          "slot": 5,
+          "tick": 30,
+          "relTick": 30,
+          "file": "frames/12_catwalk_drop_through/kf_05_t0030.png",
+          "sha256": "0707cfd017edebad570bf40e1b89ed6a5cfc2573a202800c5e26d7035d50df24",
+          "dhash": "8c0c2131880ac0e2"
+        },
+        {
+          "slot": 6,
+          "tick": 36,
+          "relTick": 36,
+          "file": "frames/12_catwalk_drop_through/kf_06_t0036.png",
+          "sha256": "bfd2495b8e332f44eebfbb9212da5ccdb85c95366dcda7a50386f2e6dcc9f609",
+          "dhash": "59194767080880e0"
+        },
+        {
+          "slot": 7,
+          "tick": 42,
+          "relTick": 42,
+          "file": "frames/12_catwalk_drop_through/kf_07_t0042.png",
+          "sha256": "bacacea2b215237314a91d152723858dea5128974853af2d6bafa52e8c66c47b",
+          "dhash": "f232a6ce1808e4e4"
         }
       ],
       "tolerances": {

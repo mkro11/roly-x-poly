@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "08_piston_super_pogo",
+  "title": "Piston Lance Super-Pogo & Air Blast",
+  "description": "Fires downward Surface Super-Pogo off the runway, then triggers a midair opposite-cursor blast.",
+  "seed": 1337,
+  "start": {
+    "x": 140,
+    "y": 260,
+    "snapToGround": true,
+    "activeAux": 5,
+    "facing": 1
+  },
+  "totalTicks": 48,
+  "inputs": [
+    { "startTick": 0, "endTick": 1, "input": { "auxHeld": true, "aimOffset": { "dx": 0, "dy": 60 } } },
+    { "startTick": 18, "endTick": 20, "input": { "auxHeld": true, "aimOffset": { "dx": -60, "dy": 60 } } }
+  ],
+  "assertions": {
+    "mustEmitEvents": ["pogo_super", "pogo_blast"],
+    "minPeakSpeed": 11.5,
+    "mustNotRespawn": true
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "07_phase_blink_barrier",
+  "title": "Phase-Blink Ghost Through Barrier",
+  "description": "Uses Phase Thorax to blink cleanly through the intact crystal wall on the Barrier Deck.",
+  "seed": 1337,
+  "start": {
+    "x": 420,
+    "y": 172,
+    "snapToGround": false,
+    "vx": 6.0,
+    "activeAux": 4,
+    "facing": 1
+  },
+  "totalTicks": 18,
+  "inputs": [
+    { "startTick": 0, "endTick": 1, "input": { "auxHeld": true, "mouseWorld": { "x": 580, "y": 172 } } }
+  ],
+  "assertions": {
+    "minX": 475,
+    "mustEmitEvents": ["blink", "barrier_phase"],
+    "mustNotRespawn": true
+  }
+}

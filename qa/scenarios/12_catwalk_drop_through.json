@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "12_catwalk_drop_through",
+  "title": "One-Way Catwalk Drop-Through",
+  "description": "Drops through the Section 06 elevated one-way catwalk onto the lower floor cleanly.",
+  "seed": 1337,
+  "start": {
+    "section": "06_catwalks",
+    "snapToGround": true,
+    "activeAux": 1,
+    "facing": 1
+  },
+  "totalTicks": 42,
+  "inputs": [
+    { "startTick": 4, "endTick": 4, "input": { "dropThroughPressed": true, "down": true } },
+    { "startTick": 5, "endTick": 35, "input": { "down": true } }
+  ],
+  "assertions": {
+    "minY": 350,
+    "mustNotRespawn": true
+  }
+}

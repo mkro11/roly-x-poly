@@ -11,13 +11,16 @@ function stripAnsi(str) {
 
 function openBrowser(url) {
   try {
+    let browserChild;
     if (process.platform === "darwin") {
-      spawn("open", [url], { stdio: "ignore", detached: true }).unref();
+      browserChild = spawn("open", [url], { stdio: "ignore", detached: true });
     } else if (process.platform === "win32") {
-      spawn("cmd.exe", ["/c", "start", "", url], { stdio: "ignore", detached: true }).unref();
+      browserChild = spawn("cmd.exe", ["/c", "start", "", url], { stdio: "ignore", detached: true });
     } else {
-      spawn("xdg-open", [url], { stdio: "ignore", detached: true }).unref();
+      browserChild = spawn("xdg-open", [url], { stdio: "ignore", detached: true });
     }
+    browserChild.on("error", () => {});
+    browserChild.unref();
   } catch {
     // Non-fatal: user can open the printed URL manually.
   }

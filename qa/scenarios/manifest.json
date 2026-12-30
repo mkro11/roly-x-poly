@@ -1,28 +1,16 @@
 {
   "scenarios": [
-    {
-      "id": "01_run_slope_roll",
-      "file": "qa/scenarios/01_run_slope_roll.json",
-      "title": "Run -> Downhill Slope Roll",
-      "description": "Runs right off spawn runway and rolls down Section 02 slope."
-    },
-    {
-      "id": "02_quarter_pipe_loop",
-      "file": "qa/scenarios/02_quarter_pipe_loop.json",
-      "title": "360 Loop Traversal",
-      "description": "Clears the Section 04 360-degree loop at high momentum."
-    },
-    {
-      "id": "03_grapple_swing",
-      "file": "qa/scenarios/03_grapple_swing.json",
-      "title": "Grapple Anchor Swing",
-      "description": "Latches and swings across Section 07 anchor ring."
-    },
-    {
-      "id": "04_drill_apex_breach",
-      "file": "qa/scenarios/04_drill_apex_breach.json",
-      "title": "Sub-Drill Apex Breach",
-      "description": "Dives underground and breaches upward at Hyper-Speed."
-    }
+    { "id": "01_run_slope_roll", "file": "qa/scenarios/01_run_slope_roll.json", "title": "Run -> Downhill Slope Roll", "description": "Runs right off spawn runway and rolls down Section 02 slope." },
+    { "id": "02_quarter_pipe_loop", "file": "qa/scenarios/02_quarter_pipe_loop.json", "title": "360 Loop Traversal", "description": "Clears the Section 04 360-degree loop and smashes the exit barrier." },
+    { "id": "03_grapple_swing", "file": "qa/scenarios/03_grapple_swing.json", "title": "Grapple Anchor Swing", "description": "Latches and swings across Section 07 anchor ring." },
+    { "id": "04_drill_apex_breach", "file": "qa/scenarios/04_drill_apex_breach.json", "title": "Sub-Drill Apex Breach", "description": "Dives underground and breaches upward at Hyper-Speed." },
+    { "id": "05_glider_dive_swoop", "file": "qa/scenarios/05_glider_dive_swoop.json", "title": "Chitin Glider Dive & Swoop", "description": "Alternates mouse pitch dives and swoops across Section 08 valley." },
+    { "id": "06_antigrav_ceiling_roll", "file": "qa/scenarios/06_antigrav_ceiling_roll.json", "title": "Antigrav Ceiling Run & Roll", "description": "Flips inverted onto Section 06 ceiling, runs/rolls, and flips back." },
+    { "id": "07_phase_blink_barrier", "file": "qa/scenarios/07_phase_blink_barrier.json", "title": "Phase-Blink Ghost Through Barrier", "description": "Blinks cleanly through an intact crystal barrier." },
+    { "id": "08_piston_super_pogo", "file": "qa/scenarios/08_piston_super_pogo.json", "title": "Piston Lance Super-Pogo & Blast", "description": "Surface Super-Pogo followed by midair opposite-cursor blast." },
+    { "id": "09_thruster_overburn", "file": "qa/scenarios/09_thruster_overburn.json", "title": "Ion Thruster Climb & Overburn", "description": "Burns Ion Thruster from standstill through Overburn Pop." },
+    { "id": "10_gyro_shell_base_slide", "file": "qa/scenarios/10_gyro_shell_base_slide.json", "title": "BASE Slide & Gyro-Shell Roll", "description": "Tests BASE power-slide and slot 8 Gyro-Shell roll." },
+    { "id": "11_wall_shaft_jumps", "file": "qa/scenarios/11_wall_shaft_jumps.json", "title": "Section 09 Wall-Slide & Jumps", "description": "Chains wall-slide and ping-pong wall-jumps up the chimney." },
+    { "id": "12_catwalk_drop_through", "file": "qa/scenarios/12_catwalk_drop_through.json", "title": "One-Way Catwalk Drop-Through", "description": "Drops through Section 06 elevated one-way catwalk." }
   ]
 }

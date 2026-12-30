@@ -15,11 +15,43 @@ interface Particle {
   color: number;
 }
 
-interface Afterimage {
+interface AfterimageSlot {
   sprite: Sprite;
+  active: boolean;
   life: number;
   maxLife: number;
+  baseAlpha: number;
+  animKey: string;
+  frameIdx: number;
+  age: number;
 }
+
+export interface PlayerVisualSnapshot {
+  currentAnim: string;
+  animPhase: number;
+  animFrameIdx: number;
+  rngState: number;
+  particles: Particle[];
+  afterimages: Array<{
+    x: number;
+    y: number;
+    anchorX: number;
+    anchorY: number;
+    scaleX: number;
+    scaleY: number;
+    rotation: number;
+    tint: number;
+    alpha: number;
+    baseAlpha: number;
+    life: number;
+    maxLife: number;
+    animKey: string;
+    frameIdx: number;
+    age: number;
+  }>;
+}
+
+const MAX_AFTERIMAGES = 32;
 
 const ANIM_MAP: Record<AnimState, string> = {
   IDLE: "idle",
@@ -50,9 +82,11 @@ export class PlayerRenderer {
   private readonly sheet: Spritesheet;
   private currentAnim = "idle";
   private animPhase = 0;
+  private animFrameIdx = 0;
   private rngState = 1337;
   private particles: Particle[] = [];
-  private afterimages: Afterimage[] = [];
+  private afterimagePool: AfterimageSlot[] = [];
+  private afterimageSeq = 0;
 
   constructor(sheet: Spritesheet) {
     this.sheet = sheet;
@@ -61,6 +95,22 @@ export class PlayerRenderer {
     this.sprite.anchor.set(32 / 64, 46 / 48);
     this.sprite.stop();
     this.sprite.gotoAndStop(0);
+
+    for (let i = 0; i < MAX_AFTERIMAGES; i++) {
+      const ghost = new Sprite(idleFrames[0]);
+      ghost.visible = false;
+      this.afterimageLayer.addChild(ghost);
+      this.afterimagePool.push({
+        sprite: ghost,
+        active: false,
+        life: 0,
+        maxLife: 1,
+        baseAlpha: 0.42,
+        animKey: "idle",
+        frameIdx: 0,
+        age: 0,
+      });
+    }
 
     this.container.addChild(this.afterimageLayer);
     this.container.addChild(this.tetherGfx);
@@ -75,28 +125,116 @@ export class PlayerRenderer {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   }
 
+  public clearTransientFx(p?: PlayerState): void {
+    this.particles.length = 0;
+    for (const slot of this.afterimagePool) {
+      slot.active = false;
+      slot.life = 0;
+      slot.sprite.visible = false;
+    }
+    this.tetherGfx.clear();
+    this.fxGfx.clear();
+    if (p) {
+      this.syncSpritePose(p);
+    }
+  }
+
   public reset(seed = 1337): void {
     this.rngState = Math.floor(seed) >>> 0;
     this.currentAnim = "idle";
     this.animPhase = 0;
+    this.animFrameIdx = 0;
     const idleFrames = this.sheet.animations["idle"];
     this.sprite.textures = idleFrames;
     this.sprite.gotoAndStop(0);
     this.sprite.anchor.set(32 / 64, 46 / 48);
-    this.particles.length = 0;
-    for (const a of this.afterimages) {
-      this.afterimageLayer.removeChild(a.sprite);
-      a.sprite.destroy();
+    this.afterimageSeq = 0;
+    this.clearTransientFx();
+  }
+
+  public captureVisualState(): PlayerVisualSnapshot {
+    return {
+      currentAnim: this.currentAnim,
+      animPhase: this.animPhase,
+      animFrameIdx: this.animFrameIdx,
+      rngState: this.rngState,
+      particles: this.particles.map((pt) => ({ ...pt })),
+      afterimages: this.afterimagePool
+        .filter((s) => s.active)
+        .map((s) => ({
+          x: s.sprite.x,
+          y: s.sprite.y,
+          anchorX: s.sprite.anchor.x,
+          anchorY: s.sprite.anchor.y,
+          scaleX: s.sprite.scale.x,
+          scaleY: s.sprite.scale.y,
+          rotation: s.sprite.rotation,
+          tint: Number(s.sprite.tint),
+          alpha: s.sprite.alpha,
+          baseAlpha: s.baseAlpha,
+          life: s.life,
+          maxLife: s.maxLife,
+          animKey: s.animKey,
+          frameIdx: s.frameIdx,
+          age: s.age,
+        })),
+    };
+  }
+
+  public restoreVisualState(snap: PlayerVisualSnapshot, p: PlayerState): void {
+    this.rngState = snap.rngState >>> 0;
+    const animFrames = this.sheet.animations[snap.currentAnim] ?? this.sheet.animations["idle"];
+    this.currentAnim = this.sheet.animations[snap.currentAnim] ? snap.currentAnim : "idle";
+    this.animPhase = snap.animPhase;
+    this.animFrameIdx = Math.max(0, Math.min(Math.max(0, animFrames.length - 1), snap.animFrameIdx));
+    this.sprite.textures = animFrames;
+    this.sprite.gotoAndStop(this.animFrameIdx);
+
+    this.particles = snap.particles.map((pt) => ({ ...pt }));
+
+    for (const slot of this.afterimagePool) {
+      slot.active = false;
+      slot.life = 0;
+      slot.sprite.visible = false;
     }
-    this.afterimages.length = 0;
-    this.tetherGfx.clear();
-    this.fxGfx.clear();
+    const ordered = [...snap.afterimages].sort((a, b) => a.age - b.age);
+    let maxAge = this.afterimageSeq;
+    for (let i = 0; i < Math.min(ordered.length, this.afterimagePool.length); i++) {
+      const src = ordered[i];
+      const slot = this.afterimagePool[i];
+      const frames = this.sheet.animations[src.animKey] ?? this.sheet.animations["idle"];
+      const fIdx = Math.max(0, Math.min(Math.max(0, frames.length - 1), src.frameIdx));
+      slot.sprite.texture = frames[fIdx];
+      slot.sprite.anchor.set(src.anchorX, src.anchorY);
+      slot.sprite.x = src.x;
+      slot.sprite.y = src.y;
+      slot.sprite.scale.set(src.scaleX, src.scaleY);
+      slot.sprite.rotation = src.rotation;
+      slot.sprite.tint = src.tint;
+      slot.sprite.alpha = src.alpha;
+      slot.sprite.visible = true;
+      slot.active = true;
+      slot.baseAlpha = src.baseAlpha;
+      slot.life = src.life;
+      slot.maxLife = src.maxLife;
+      slot.animKey = src.animKey;
+      slot.frameIdx = fIdx;
+      slot.age = src.age;
+      if (src.age > maxAge) maxAge = src.age;
+      this.afterimageLayer.setChildIndex(slot.sprite, this.afterimageLayer.children.length - 1);
+    }
+    this.afterimageSeq = maxAge;
+    this.syncSpritePose(p);
   }
 
   public getCounts(): { activeParticles: number; activeAfterimages: number } {
+    let activeAfterimages = 0;
+    for (let i = 0; i < this.afterimagePool.length; i++) {
+      if (this.afterimagePool[i].active) activeAfterimages++;
+    }
     return {
       activeParticles: this.particles.length,
-      activeAfterimages: this.afterimages.length,
+      activeAfterimages,
     };
   }
 
@@ -231,6 +369,16 @@ export class PlayerRenderer {
   }
 
   private syncSpritePose(p: PlayerState): void {
+    const animKey = ANIM_MAP[p.animState];
+    if (this.currentAnim !== animKey) {
+      const animFrames = this.sheet.animations[animKey] ?? this.sheet.animations["idle"];
+      this.currentAnim = animKey;
+      this.animPhase = 0;
+      this.animFrameIdx = 0;
+      this.sprite.textures = animFrames;
+      this.sprite.gotoAndStop(0);
+    }
+
     const footX = p.x - p.normalX * (p.grounded ? PHYSICS.standRadius : 0);
     const footY = p.y - p.normalY * (p.grounded ? PHYSICS.standRadius : 0);
 
@@ -305,13 +453,19 @@ export class PlayerRenderer {
     }
     const frameCount = Math.max(1, animFrames.length);
     const frameIdx = Math.floor(this.animPhase) % frameCount;
+    this.animFrameIdx = frameIdx;
     this.sprite.gotoAndStop(frameIdx);
     this.syncSpritePose(p);
 
     const totalSpd = Math.hypot(p.vx, p.vy);
     const isHyper = totalSpd >= PHYSICS.hyperSpeedThreshold;
     if ((totalSpd >= 6.4 || p.blinkActive) && (p.blinkActive || p.ticks % 2 === 0)) {
-      const ghost = new Sprite(this.sprite.texture);
+      let slot = this.afterimagePool.find((s) => !s.active);
+      if (!slot) {
+        slot = this.afterimagePool.reduce((oldest, cur) => (cur.age < oldest.age ? cur : oldest));
+      }
+      const ghost = slot.sprite;
+      ghost.texture = this.sprite.texture;
       ghost.anchor.copyFrom(this.sprite.anchor);
       ghost.x = this.sprite.x;
       ghost.y = this.sprite.y;
@@ -326,19 +480,27 @@ export class PlayerRenderer {
             : p.gravDir === -1 || p.zeroGActive
               ? 0xb678ff
               : 0x4780da;
-      ghost.alpha = p.blinkActive ? 0.58 : isHyper ? 0.54 : 0.4;
-      this.afterimageLayer.addChild(ghost);
-      this.afterimages.push({ sprite: ghost, life: isHyper ? 12 : 10, maxLife: isHyper ? 12 : 10 });
+      const startAlpha = p.blinkActive ? 0.58 : isHyper ? 0.54 : 0.4;
+      ghost.alpha = startAlpha;
+      ghost.visible = true;
+      slot.active = true;
+      slot.life = isHyper ? 12 : 10;
+      slot.maxLife = isHyper ? 12 : 10;
+      slot.baseAlpha = 0.42;
+      slot.animKey = this.currentAnim;
+      slot.frameIdx = this.animFrameIdx;
+      slot.age = ++this.afterimageSeq;
+      this.afterimageLayer.setChildIndex(ghost, this.afterimageLayer.children.length - 1);
     }
 
-    for (let i = this.afterimages.length - 1; i >= 0; i--) {
-      const a = this.afterimages[i];
+    for (let i = 0; i < this.afterimagePool.length; i++) {
+      const a = this.afterimagePool[i];
+      if (!a.active) continue;
       a.life--;
-      a.sprite.alpha = (a.life / a.maxLife) * 0.42;
+      a.sprite.alpha = (a.life / a.maxLife) * a.baseAlpha;
       if (a.life <= 0) {
-        this.afterimageLayer.removeChild(a.sprite);
-        a.sprite.destroy();
-        this.afterimages.splice(i, 1);
+        a.active = false;
+        a.sprite.visible = false;
       }
     }
 

@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "06_antigrav_ceiling_roll",
+  "title": "Antigrav Ceiling Run & Roll",
+  "description": "Uses Mag-Flux Core in Section 06 to flip inverted onto the sky ceiling, run/roll upside down, and flip back.",
+  "seed": 1337,
+  "start": {
+    "x": 3450,
+    "y": 380,
+    "snapToGround": true,
+    "activeAux": 3,
+    "facing": 1
+  },
+  "totalTicks": 160,
+  "inputs": [
+    { "startTick": 2, "endTick": 4, "input": { "auxHeld": true } },
+    { "startTick": 22, "endTick": 120, "input": { "right": true } },
+    { "startTick": 72, "endTick": 115, "input": { "down": true } },
+    { "startTick": 135, "endTick": 137, "input": { "auxHeld": true } }
+  ],
+  "assertions": {
+    "mustEmitEvents": ["antigrav_flip", "roll"],
+    "mustNotRespawn": true
+  }
+}

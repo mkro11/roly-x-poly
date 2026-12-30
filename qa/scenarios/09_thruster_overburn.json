@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "09_thruster_overburn",
+  "title": "Ion Thruster Climb & Overburn Pop",
+  "description": "Ignites Ion Thruster from standstill on the runway and burns full fuel through Overburn Pop.",
+  "seed": 1337,
+  "start": {
+    "x": 140,
+    "y": 260,
+    "snapToGround": true,
+    "activeAux": 7,
+    "facing": 1
+  },
+  "totalTicks": 110,
+  "inputs": [
+    { "startTick": 0, "endTick": 109, "input": { "auxHeld": true, "aimOffset": { "dx": 30, "dy": -120 } } }
+  ],
+  "assertions": {
+    "maxY": 180,
+    "mustEmitEvents": ["thruster_overburn"],
+    "mustNotRespawn": true
+  }
+}

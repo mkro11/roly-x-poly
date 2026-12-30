@@ -11,6 +11,12 @@ import type { PlayerState } from "../sim/player";
  *    shot pips, cooldown/overheat sweeps, and fuel/stamina bars
  * Plus a crisp pixel crosshair and brief fade toast on mode/slot changes.
  */
+export interface HudVisualSnapshot {
+  toastText: string;
+  toastTimer: number;
+  debugVisible: boolean;
+}
+
 export class HudRenderer {
   public readonly container = new Container();
   private readonly barGfx = new Graphics();
@@ -97,6 +103,22 @@ export class HudRenderer {
     this.debugVisible = false;
     this.debugText.visible = false;
     this.debugText.text = "";
+  }
+
+  public captureState(): HudVisualSnapshot {
+    return {
+      toastText: this.toastText.text,
+      toastTimer: this.toastTimer,
+      debugVisible: this.debugVisible,
+    };
+  }
+
+  public restoreState(snap: HudVisualSnapshot): void {
+    this.toastText.text = snap.toastText;
+    this.toastTimer = snap.toastTimer;
+    this.toastText.alpha = snap.toastTimer > 0 ? Math.min(1, snap.toastTimer / 25) : 0;
+    this.debugVisible = snap.debugVisible;
+    this.debugText.visible = snap.debugVisible;
   }
 
   private drawIcon(slot: AuxSlot, cx: number, cy: number, active: boolean): void {

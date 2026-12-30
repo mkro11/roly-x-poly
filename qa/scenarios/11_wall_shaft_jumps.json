@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "11_wall_shaft_jumps",
+  "title": "Section 09 Wall-Slide & Wall-Jumps",
+  "description": "Enters the Section 09 chimney wall-slide and chains snappy ping-pong wall-jumps upward.",
+  "seed": 1337,
+  "start": {
+    "x": 6025,
+    "y": 220,
+    "snapToGround": false,
+    "vx": -2.2,
+    "vy": 2.0,
+    "activeAux": 1,
+    "facing": -1
+  },
+  "totalTicks": 100,
+  "inputs": [
+    { "startTick": 0, "endTick": 24, "input": { "left": true, "jumpHeld": true } },
+    { "startTick": 14, "endTick": 16, "input": { "jumpPressed": true, "jumpHeld": true, "right": true } },
+    { "startTick": 17, "endTick": 55, "input": { "right": true, "jumpHeld": true } },
+    { "startTick": 46, "endTick": 48, "input": { "jumpPressed": true, "jumpHeld": true, "left": true } },
+    { "startTick": 49, "endTick": 99, "input": { "left": true, "jumpHeld": true } }
+  ],
+  "assertions": {
+    "mustEmitEvents": ["wall_slide", "wall_jump"],
+    "maxY": 180,
+    "mustNotRespawn": true
+  }
+}

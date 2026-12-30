@@ -29,7 +29,8 @@ from PIL import Image, ImageChops, ImageDraw, ImageFont, ImageStat
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_BASELINE_DIR = ROOT / "qa" / "baselines"
 GOLDEN_SIZE = (424, 240)
-SAFE_ID_RE = re.compile(r"^[A-Za-z0-9._-]+$")
+SAFE_ID_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9._-]{0,126}[A-Za-z0-9_-])?$")
+AMBIENT_MOTION_EVENTS = {"wall_slide", "slide", "skid", "spin_rev_charge"}
 
 # Pure-Pillow C-level LUTs for fast diff heatmaps (zero nested Python loops, zero numpy)
 _HEAT_R_LUT = [16 if v <= 4 else min(255, 90 + v * 2) for v in range(256)]
@@ -38,7 +39,12 @@ _HEAT_B_LUT = [30 if v <= 4 else min(255, 90 + v * 2) for v in range(256)]
 
 
 def validate_safe_id(sc_id: str) -> str:
-    if not isinstance(sc_id, str) or not SAFE_ID_RE.match(sc_id) or ".." in sc_id:
+    if (
+        not isinstance(sc_id, str)
+        or sc_id != sc_id.strip()
+        or not SAFE_ID_RE.match(sc_id)
+        or ".." in sc_id
+    ):
         raise ValueError(f"Unsafe scenario id rejected: {sc_id!r}")
     return sc_id
 
@@ -48,6 +54,31 @@ def ensure_contained(target: Path, root: Path) -> Path:
     resolved_target = target.resolve()
     if not resolved_target.is_relative_to(resolved_root):
         raise ValueError(f"Path escape rejected: {resolved_target} is outside {resolved_root}")
+    return resolved_target
+
+
+def ensure_strict_child(target: Path, root: Path, direct_child: bool = False) -> Path:
+    resolved_root = root.resolve()
+    raw_root = root.expanduser().absolute()
+    raw_target = target.expanduser().absolute()
+    if raw_target.is_symlink():
+        raise ValueError(f"Symlink target rejected: {raw_target}")
+    # Check every path component strictly below root for symlinks (without flagging OS symlinks above root like /var)
+    if raw_target.is_relative_to(raw_root):
+        cur = raw_target
+        while cur != raw_root:
+            if cur.is_symlink():
+                raise ValueError(f"Symlink path component rejected: {cur}")
+            if cur.parent == cur:
+                break
+            cur = cur.parent
+    resolved_target = ensure_contained(target, resolved_root)
+    if resolved_target == resolved_root:
+        raise ValueError(f"Strict child required, refusing root directory: {resolved_target}")
+    if direct_child and (
+        resolved_target.parent != resolved_root or resolved_target != (resolved_root / raw_target.name)
+    ):
+        raise ValueError(f"Direct child required under {resolved_root}: {resolved_target}")
     return resolved_target
 
 
@@ -226,6 +257,322 @@ def select_keyframes(
     return sorted(selected)[:max_keyframes]
 
 
+def speed_tier_color(spd: float) -> tuple[int, int, int]:
+    if spd >= 16.0:
+        return (255, 255, 255)
+    if spd >= 9.5:
+        return (108, 242, 255)
+    if spd >= 5.6:
+        return (255, 214, 102)
+    return (71, 128, 218)
+
+
+def _is_finite_num(value: object) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(float(value))
+
+
+def _is_nonneg_int(value: object) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+
+
+def validate_trace_payload(
+    trace: object,
+    expected_total_ticks: int | None = None,
+) -> tuple[str | None, int | None, list[str]]:
+    """Validate structural integrity of a trace array BEFORE indexing."""
+    if not isinstance(trace, list) or len(trace) == 0:
+        return "empty_trace", 0, ["empty_trace"]
+    seen_ticks: set[int] = set()
+    for pt in trace:
+        if not isinstance(pt, dict):
+            return "invalid_point", 0, ["invalid_point"]
+        t_raw = pt.get("t")
+        if not _is_nonneg_int(t_raw):
+            bad_t = int(t_raw) if _is_finite_num(t_raw) else 0
+            return "invalid_tick", bad_t, ["invalid_tick"]
+        t_int = int(t_raw)
+        if t_int in seen_ticks:
+            return "duplicate_tick", t_int, ["duplicate_tick"]
+        bad_fields: list[str] = []
+        for key in ("x", "y", "vx", "vy", "v"):
+            if not _is_finite_num(pt.get(key)):
+                bad_fields.append(key)
+        if not isinstance(pt.get("g"), bool):
+            bad_fields.append("grounded")
+        if not isinstance(pt.get("anim"), str):
+            bad_fields.append("anim")
+        if bad_fields:
+            return "invalid_fields", t_int, bad_fields
+        seen_ticks.add(t_int)
+    if expected_total_ticks is not None:
+        max_expected = max(0, int(expected_total_ticks))
+        for t in range(0, max_expected + 1):
+            if t not in seen_ticks:
+                return "missing_tick", t, ["missing_tick"]
+    return None, None, []
+
+
+def find_first_divergence_py(
+    trace_a: list[dict],
+    trace_b: list[dict],
+    events_a: list[dict],
+    events_b: list[dict],
+    pos_tol: float = 0.05,
+    spd_tol: float = 0.02,
+    expected_total_ticks: int | None = None,
+) -> dict | None:
+    err_a, tick_a, fields_a = validate_trace_payload(trace_a, expected_total_ticks)
+    if err_a is not None:
+        return {"tick": tick_a if tick_a is not None else 0, "fields": fields_a, "window": []}
+    err_b, tick_b, fields_b = validate_trace_payload(trace_b, expected_total_ticks)
+    if err_b is not None:
+        return {"tick": tick_b if tick_b is not None else 0, "fields": fields_b, "window": []}
+
+    map_a = {int(pt["t"]): pt for pt in trace_a}
+    map_b = {int(pt["t"]): pt for pt in trace_b}
+    ev_a: dict[int, list[str]] = {}
+    ev_b: dict[int, list[str]] = {}
+    for ev in events_a:
+        ev_a.setdefault(int(ev["tick"]), []).append(str(ev["type"]))
+    for ev in events_b:
+        ev_b.setdefault(int(ev["tick"]), []).append(str(ev["type"]))
+
+    tick_set = set(map_a.keys()) | set(map_b.keys()) | set(ev_a.keys()) | set(ev_b.keys())
+    if expected_total_ticks is not None:
+        tick_set |= set(range(0, max(0, int(expected_total_ticks)) + 1))
+    all_ticks = sorted(tick_set)
+    for t in all_ticks:
+        a = map_a.get(t)
+        b = map_b.get(t)
+        ea = sorted(ev_a.get(t, []))
+        eb = sorted(ev_b.get(t, []))
+        fields: list[str] = []
+        if a is None or b is None:
+            fields.append("missing_tick")
+        else:
+            for key, tol in (("x", pos_tol), ("y", pos_tol), ("vx", spd_tol), ("vy", spd_tol), ("v", spd_tol)):
+                av = a.get(key)
+                bv = b.get(key)
+                if not _is_finite_num(av) or not _is_finite_num(bv) or abs(float(av) - float(bv)) > tol:
+                    fields.append(key)
+            if not isinstance(a.get("g"), bool) or not isinstance(b.get("g"), bool) or a.get("g") != b.get("g"):
+                fields.append("grounded")
+            if not isinstance(a.get("anim"), str) or not isinstance(b.get("anim"), str) or a.get("anim") != b.get("anim"):
+                fields.append("anim")
+        if ea != eb:
+            fields.append("events")
+        if fields:
+            window = []
+            for wt in (t - 1, t, t + 1):
+                if wt < 0:
+                    continue
+                window.append(
+                    {
+                        "t": wt,
+                        "a": map_a.get(wt),
+                        "b": map_b.get(wt),
+                        "eventsA": ev_a.get(wt, []),
+                        "eventsB": ev_b.get(wt, []),
+                    }
+                )
+            return {"tick": t, "fields": fields, "window": window}
+    return None
+
+
+def render_motion_card(scenario: dict, out_path: Path) -> Path:
+    """Render a compact 960x420 spatial trajectory + 4-tier speed curve card."""
+    W, H = 960, 420
+    header_h = 30
+    map_x0, map_y0, map_w, map_h = 20, header_h + 10, 920, 260
+    spk_x0, spk_y0, spk_w, spk_h = 56, map_y0 + map_h + 20, 884, 72
+
+    img = Image.new("RGB", (W, H), (10, 15, 28))
+    draw = ImageDraw.Draw(img)
+    font = ImageFont.load_default()
+
+    effective_passed = bool(scenario.get("effectivePassed", scenario["passed"]))
+    accent = (56, 232, 156) if effective_passed else (255, 92, 118)
+    trace: list[dict] = scenario.get("trace") or []
+    events: list[dict] = scenario.get("events") or []
+
+    draw.rectangle([0, 0, W, header_h], fill=(18, 26, 46))
+    verdict = "PASS" if effective_passed else "FAIL"
+    hdr = (
+        f"[{verdict}] MOTION {scenario['id']} - {scenario['title']} | "
+        f"ticks={scenario.get('totalTicks', 0)} | peak={scenario['peakSpeed']:.2f} | "
+        f"end=({scenario['endState']['x']},{scenario['endState']['y']})"
+    )
+    draw.text((10, 9), hdr[:130], fill=accent if not effective_passed else (222, 236, 255), font=font)
+
+    # Trajectory plot box
+    draw.rectangle([map_x0, map_y0, map_x0 + map_w, map_y0 + map_h], fill=(14, 21, 38), outline=(44, 66, 108))
+
+    if trace:
+        xs = [float(p["x"]) for p in trace]
+        ys = [float(p["y"]) for p in trace]
+        min_x, max_x = min(xs), max(xs)
+        min_y, max_y = min(ys), max(ys)
+        span_x = max(160.0, max_x - min_x)
+        span_y = max(100.0, max_y - min_y)
+        pad_x = span_x * 0.1
+        pad_y = span_y * 0.18
+        lo_x, hi_x = min_x - pad_x, max_x + pad_x
+        lo_y, hi_y = min_y - pad_y, max_y + pad_y
+
+        def to_map(wx: float, wy: float) -> tuple[int, int]:
+            sx = map_x0 + int(round(((wx - lo_x) / (hi_x - lo_x)) * map_w))
+            sy = map_y0 + int(round(((wy - lo_y) / (hi_y - lo_y)) * map_h))
+            return (
+                max(map_x0 + 2, min(map_x0 + map_w - 2, sx)),
+                max(map_y0 + 2, min(map_y0 + map_h - 2, sy)),
+            )
+
+        # Subtle grid + bounds labels
+        for i in range(1, 4):
+            gx = map_x0 + int(map_w * i / 4)
+            gy = map_y0 + int(map_h * i / 4)
+            draw.line([(gx, map_y0), (gx, map_y0 + map_h)], fill=(26, 38, 64), width=1)
+            draw.line([(map_x0, gy), (map_x0 + map_w, gy)], fill=(26, 38, 64), width=1)
+        bounds_lbl = f"x:[{min_x:.0f}..{max_x:.0f}] y:[{min_y:.0f}..{max_y:.0f}]"
+        draw.text((map_x0 + 6, map_y0 + 4), bounds_lbl, fill=(128, 156, 200), font=font)
+        bounds_bb = draw.textbbox((map_x0 + 6, map_y0 + 4), bounds_lbl, font=font)
+
+        # Full 60Hz trajectory polyline color-coded by 4-tier speed
+        for i in range(1, len(trace)):
+            p0 = trace[i - 1]
+            p1 = trace[i]
+            col = speed_tier_color(float(p1["v"]))
+            draw.line([to_map(float(p0["x"]), float(p0["y"])), to_map(float(p1["x"]), float(p1["y"]))], fill=col, width=3)
+
+        # Reserve Start/End badges & bounds label so event pills never obscure them
+        sx, sy = to_map(float(trace[0]["x"]), float(trace[0]["y"]))
+        ex, ey = to_map(float(trace[-1]["x"]), float(trace[-1]["y"]))
+        used_boxes: list[tuple[int, int, int, int]] = [
+            (bounds_bb[0] - 2, bounds_bb[1] - 2, bounds_bb[2] + 4, bounds_bb[3] + 2),
+            (sx - 8, sy - 8, sx + 8, sy + 8),
+            (ex - 8, ey - 8, ex + 8, ey + 8),
+        ]
+
+        # Deduplicate periodic ambient events BEFORE capping, keeping the first occurrence of required assertion events
+        must_emit = set(scenario.get("mustEmitEvents") or [])
+        deduped_events: list[dict] = []
+        seen_ev_keys: set[tuple[int, str]] = set()
+        seen_first_must: set[str] = set()
+        last_ambient_tick: dict[str, int] = {}
+        for ev in events:
+            et = str(ev.get("type", ""))
+            tk = int(ev.get("tick", 0))
+            ek = (tk, et)
+            if ek in seen_ev_keys:
+                continue
+            seen_ev_keys.add(ek)
+            is_first_must = et in must_emit and et not in seen_first_must
+            if is_first_must:
+                seen_first_must.add(et)
+                if et in AMBIENT_MOTION_EVENTS:
+                    last_ambient_tick[et] = tk
+            elif et in AMBIENT_MOTION_EVENTS:
+                prev_tk = last_ambient_tick.get(et)
+                if prev_tk is not None and (tk - prev_tk) < 15:
+                    continue
+                last_ambient_tick[et] = tk
+            deduped_events.append(ev)
+
+        seen_must: set[str] = set()
+        tier_must: list[dict] = []
+        tier_key: list[dict] = []
+        tier_amb: list[dict] = []
+        for ev in deduped_events:
+            et = str(ev.get("type", ""))
+            if et in must_emit and et not in seen_must:
+                seen_must.add(et)
+                tier_must.append(ev)
+            elif et in AMBIENT_MOTION_EVENTS:
+                tier_amb.append(ev)
+            else:
+                tier_key.append(ev)
+
+        ordered_candidates = tier_must + tier_key + tier_amb
+        max_pins = 14
+        chosen = sorted(ordered_candidates[:max_pins], key=lambda e: int(e.get("tick", 0)))
+        omitted_count = max(0, len(ordered_candidates) - len(chosen))
+        unplaced_count = 0
+
+        # Pass 1: draw all pin dots underneath label boxes so dots never cover text
+        for ev in chosen:
+            px, py = to_map(float(ev["x"]), float(ev["y"]))
+            draw.ellipse([px - 4, py - 4, px + 4, py + 4], fill=(255, 214, 102), outline=(10, 15, 28))
+
+        # Pass 2: place de-overlapped labels using exact textbbox dimensions
+        for ev in chosen:
+            px, py = to_map(float(ev["x"]), float(ev["y"]))
+            lbl = f"t{ev['tick']} {ev['type']}"
+            bb = draw.textbbox((0, 0), lbl, font=font)
+            tw = max(12, bb[2] - bb[0])
+            th = max(8, bb[3] - bb[1])
+            placed = False
+            for side in (1, -1):
+                for dy in (-16, 10, -30, 24, -44, 38):
+                    raw_lx = px + 7 if side == 1 else px - tw - 9
+                    lx = max(map_x0 + 4, min(map_x0 + map_w - tw - 6, raw_lx))
+                    ly = max(map_y0 + 18, min(map_y0 + map_h - th - 6, py + dy))
+                    box = (lx - 2, ly - 2, lx + tw + 3, ly + th + 2)
+                    if not any(
+                        not (box[2] < u[0] or box[0] > u[2] or box[3] < u[1] or box[1] > u[3])
+                        for u in used_boxes
+                    ):
+                        used_boxes.append(box)
+                        draw.rectangle(box, fill=(10, 16, 30), outline=(88, 120, 176))
+                        draw.text((lx, ly - bb[1]), lbl, fill=(238, 246, 255), font=font)
+                        placed = True
+                        break
+                if placed:
+                    break
+            if not placed:
+                unplaced_count += 1
+
+        hidden_total = omitted_count + unplaced_count
+        if hidden_total > 0:
+            more_lbl = f"+{hidden_total} more events"
+            mbb = draw.textbbox((0, 0), more_lbl, font=font)
+            mtw = mbb[2] - mbb[0]
+            draw.text((map_x0 + map_w - mtw - 8, map_y0 + 4), more_lbl, fill=(255, 214, 102), font=font)
+
+        # Start & End badges
+        draw.ellipse([sx - 6, sy - 6, sx + 6, sy + 6], fill=(56, 232, 156), outline=(10, 15, 28))
+        draw.text((sx - 3, sy - 5), "S", fill=(10, 15, 28), font=font)
+        draw.ellipse([ex - 6, ey - 6, ex + 6, ey + 6], fill=accent, outline=(10, 15, 28))
+        draw.text((ex - 3, ey - 5), "E", fill=(10, 15, 28), font=font)
+
+    # Speed sparkline
+    draw.rectangle([spk_x0, spk_y0, spk_x0 + spk_w, spk_y0 + spk_h], fill=(14, 21, 38), outline=(44, 66, 108))
+    max_spd = max(12.0, float(scenario.get("peakSpeed", 0)) * 1.15)
+    for thresh, col, lbl in ((5.6, (255, 214, 102), "5.6"), (9.5, (108, 242, 255), "9.5")):
+        if thresh < max_spd:
+            ty = spk_y0 + spk_h - int(round((thresh / max_spd) * spk_h))
+            for x in range(spk_x0, spk_x0 + spk_w, 10):
+                draw.line([(x, ty), (min(x + 5, spk_x0 + spk_w), ty)], fill=col, width=1)
+            draw.text((20, ty - 5), lbl, fill=col, font=font)
+
+    if len(trace) >= 2:
+        t_max = max(1, int(trace[-1]["t"]))
+        for i in range(1, len(trace)):
+            p0 = trace[i - 1]
+            p1 = trace[i]
+            x0 = spk_x0 + int(round((int(p0["t"]) / t_max) * spk_w))
+            x1 = spk_x0 + int(round((int(p1["t"]) / t_max) * spk_w))
+            y0 = spk_y0 + spk_h - int(round((min(max_spd, float(p0["v"])) / max_spd) * spk_h))
+            y1 = spk_y0 + spk_h - int(round((min(max_spd, float(p1["v"])) / max_spd) * spk_h))
+            draw.line([(x0, y0), (x1, y1)], fill=speed_tier_color(float(p1["v"])), width=2)
+
+    draw.text((20, spk_y0 + spk_h - 10), "0", fill=(128, 156, 200), font=font)
+    draw.text((spk_x0, H - 14), "Tier: Blue=Base(<5.6)  Gold=Mach(5.6-9.5)  Cyan=Hyper(9.5-16)  White=Ceiling(16+)  |  S=Start E=End", fill=(148, 174, 214), font=font)
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    img.save(out_path, format="PNG", optimize=True)
+    return out_path
+
+
 def render_filmstrip(
     scenario: dict,
     key_indices: list[int],
@@ -333,12 +680,14 @@ def update_baselines(
     baseline_dir.mkdir(parents=True, exist_ok=True)
     frames_root = ensure_contained(baseline_dir / "frames", baseline_dir)
     frames_root.mkdir(parents=True, exist_ok=True)
+    traces_root = ensure_contained(baseline_dir / "traces", baseline_dir)
+    traces_root.mkdir(parents=True, exist_ok=True)
 
     if manifest_path.is_file():
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     else:
-        manifest = {"schemaVersion": 2, "scenarios": {}}
-    manifest["schemaVersion"] = 2
+        manifest = {"schemaVersion": 3, "scenarios": {}}
+    manifest["schemaVersion"] = 3
 
     messages: list[str] = []
     ok = True
@@ -352,8 +701,8 @@ def update_baselines(
             messages.append(f"SKIPPED soak scenario for golden baseline: {sc_id}")
             continue
 
-        sc_frames_dir = ensure_contained(frames_root / sc_id, frames_root)
-        stage_dir = ensure_contained(frames_root / f".staging_{sc_id}", frames_root)
+        sc_frames_dir = ensure_strict_child(frames_root / sc_id, frames_root, direct_child=True)
+        stage_dir = ensure_strict_child(frames_root / f".staging_{sc_id}", frames_root, direct_child=True)
         if stage_dir.is_dir():
             shutil.rmtree(stage_dir)
         stage_dir.mkdir(parents=True, exist_ok=True)
@@ -382,11 +731,18 @@ def update_baselines(
             shutil.rmtree(sc_frames_dir)
         stage_dir.rename(sc_frames_dir)
 
+        trace_rel = f"traces/{sc_id}.json"
+        if sc.get("traceFile"):
+            src_trace = ensure_contained(out_dir / sc["traceFile"], out_dir)
+            dst_trace = ensure_contained(baseline_dir / trace_rel, baseline_dir)
+            shutil.copy2(src_trace, dst_trace)
+
         manifest["scenarios"][sc_id] = {
             "id": sc_id,
             "seed": sc["seed"],
             "totalTicks": sc["totalTicks"],
             "stride": sc["stride"],
+            "traceFile": trace_rel,
             "endState": {
                 "x": sc["endState"]["x"],
                 "y": sc["endState"]["y"],
@@ -416,13 +772,28 @@ def check_baselines(
 ) -> tuple[bool, list[str]]:
     manifest_path = ensure_contained(baseline_dir / "baselines.json", baseline_dir)
     if not manifest_path.is_file():
-        return False, [f"Missing golden baselines at {manifest_path}. Run npm run qa:golden:update first."]
+        msg = f"Missing golden baselines at {manifest_path}. Run npm run qa:golden:update first."
+        for sc in packed_scenarios:
+            sc["baselineStatus"] = "MISSING"
+            sc["baselineMaxDiffPct"] = None
+            sc["baselineFailures"] = [msg]
+            sc["effectivePassed"] = False
+        return False, [msg]
 
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if int(manifest.get("schemaVersion", 0)) < 3:
+        msg = f"Baseline manifest schemaVersion {manifest.get('schemaVersion')} < 3; re-lock with npm run qa:golden:update."
+        for sc in packed_scenarios:
+            sc["baselineStatus"] = "FAIL"
+            sc["baselineMaxDiffPct"] = None
+            sc["baselineFailures"] = [msg]
+            sc["effectivePassed"] = False
+        return False, [msg]
+
     base_map = manifest.get("scenarios", {})
     all_ok = True
     lines: list[str] = ["Baseline Check Summary:"]
-    diff_dir = ensure_contained(out_dir / "baseline_diffs", out_dir)
+    diff_dir = ensure_strict_child(out_dir / "baseline_diffs", out_dir, direct_child=True)
 
     for sc in packed_scenarios:
         sc_id = validate_safe_id(sc["id"])
@@ -500,6 +871,29 @@ def check_baselines(
             render_baseline_diff_sheet(sc_id, top, diff_path)
             sc["baselineDiffFile"] = f"baseline_diffs/{diff_path.name}"
 
+        # Tick-by-tick First-Divergence check against locked baseline trace (required in schema v3)
+        base_trace_rel = base.get("traceFile")
+        if not base_trace_rel or not sc.get("traceFile"):
+            fails.append("missing traceFile reference for tick-by-tick comparison")
+        else:
+            bt_path = ensure_contained(baseline_dir / base_trace_rel, baseline_dir)
+            ct_path = ensure_contained(out_dir / sc["traceFile"], out_dir)
+            if not bt_path.is_file() or not ct_path.is_file():
+                fails.append(f"missing trace file for tick-by-tick comparison ({base_trace_rel})")
+            else:
+                bt = json.loads(bt_path.read_text(encoding="utf-8"))
+                ct = json.loads(ct_path.read_text(encoding="utf-8"))
+                div = find_first_divergence_py(
+                    bt.get("trace", []),
+                    ct.get("trace", []),
+                    bt.get("events", []),
+                    ct.get("events", []),
+                    expected_total_ticks=int(sc.get("totalTicks", 0)),
+                )
+                if div is not None:
+                    sc["firstDivergence"] = div
+                    fails.append(f"1stDiv t={div['tick']} ({','.join(div['fields'])})")
+
         passed = len(fails) == 0
         sc["baselineStatus"] = "PASS" if passed else "FAIL"
         sc["baselineMaxDiffPct"] = round(max_diff_pct, 4)
@@ -537,21 +931,33 @@ def write_digest(
     if startup_errors:
         lines.append("- **Startup Failures:** " + "; ".join(startup_errors[:3]))
     if has_soak:
-        lines.append("- **Hardware GPU Target:** `16.67ms` frame budget @ `960x540` (SwiftShader renderMs reported separately from simMs)")
+        soak_info = []
+        for s in packed_scenarios:
+            if s["id"].startswith("soak_"):
+                p = s["perf"]
+                soak_info.append(
+                    f"`{s['id']}` samples=`{p.get('simSamples', p.get('samples', 0))}/{p.get('renderSamples', p.get('samples', 0))}/{p.get('frameSamples', p.get('samples', 0))}`"
+                )
+        lines.append(
+            "- **Hardware GPU Target:** `16.67ms` frame budget @ `960x540` (SwiftShader renderMs reported separately from simMs; "
+            + ", ".join(soak_info)
+            + ")"
+        )
 
     base_col_hdr = " Baseline |" if baseline_checked else ""
     base_col_sep = " :--- |" if baseline_checked else ""
     lines.extend(
         [
             "",
-            f"| Scenario | Status |{base_col_hdr} Render | End (x,y) | Peak Spd | sim/ren/frm p95 (ms) | Heap ΔMB | Events | Strip | Video |",
-            f"| :--- | :--- |{base_col_sep} :--- | :--- | ---: | :--- | ---: | :--- | :--- | :--- |",
+            f"| Scenario | Status |{base_col_hdr} Render | End (x,y) | Peak Spd | sim/ren/frm p95 (ms) | Heap ΔMB | Events | Motion | Strip | Video |",
+            f"| :--- | :--- |{base_col_sep} :--- | :--- | ---: | :--- | ---: | :--- | :--- | :--- | :--- |",
         ]
     )
     for s in packed_scenarios:
         status = "PASS" if s["effectivePassed"] else "FAIL"
         evs = ", ".join(s["uniqueEvents"][:5]) + ("…" if len(s["uniqueEvents"]) > 5 else "")
         vid = f"[mp4]({s['mp4File']})" if s.get("mp4File") else "—"
+        mot = f"[motion]({s['motionFile']})" if s.get("motionFile") else "—"
         p = s["perf"]
         res = f"`{p.get('rendererWidth', '?')}x{p.get('rendererHeight', '?')}`"
         perf_str = f"`{p['simMs']['p95']:.2f}/{p['renderMs']['p95']:.2f}/{p['frameMs']['p95']:.2f}`"
@@ -566,7 +972,7 @@ def write_digest(
             bcell = ""
         lines.append(
             f"| `{s['id']}` | **{status}** |{bcell} {res} | `({s['endState']['x']}, {s['endState']['y']})` | "
-            f"`{s['peakSpeed']:.2f}` | {perf_str} | {hd_str} | {evs or '—'} | "
+            f"`{s['peakSpeed']:.2f}` | {perf_str} | {hd_str} | {evs or '—'} | {mot} | "
             f"[strip]({s['stripFile']}) | {vid} |"
         )
         if s["failures"]:
@@ -579,7 +985,7 @@ def write_digest(
             "",
             "## Agent Review Order (Token-Optimal)",
             "1. Read this `digest.md` first.",
-            "2. Open only relevant `*_strip.png` filmstrip(s) (or `baseline_diffs/diff_*.png`).",
+            "2. Open `<id>_motion.png` (single-image full trajectory + speed curve + pins) or relevant `*_strip.png` / `baseline_diffs/diff_*.png`.",
             "3. Open `*_timeline.jsonl` or `*.mp4` only if motion timing is ambiguous.",
         ]
     )
@@ -624,6 +1030,11 @@ def write_gallery_html(
         )
         events_txt = ", ".join(s["uniqueEvents"]) or "(none)"
         p = s["perf"]
+        motion_html = (
+            f'<div class="strip-wrap" style="margin-bottom:8px;"><img src="{html.escape(s["motionFile"])}" alt="{html.escape(s["id"])} motion card" /></div>'
+            if s.get("motionFile")
+            else ""
+        )
         cards.append(
             f"""
             <section class="card {badge_cls}">
@@ -634,6 +1045,7 @@ def write_gallery_html(
               <p class="desc">{html.escape(s.get('description', ''))}</p>
               {fail_html}
               {diff_html}
+              {motion_html}
               <div class="strip-wrap"><img src="{html.escape(s['stripFile'])}" alt="{html.escape(s['id'])} filmstrip" /></div>
               <div class="media-row">{video_html}</div>
               <div class="events"><strong>Events:</strong> {html.escape(events_txt)} · <a href="{html.escape(s['timelineFile'])}">timeline.jsonl</a></div>
@@ -717,7 +1129,7 @@ def main() -> None:
         strip_file = f"{sc_id}_strip.png"
         strip_jobs.append((sc, key_indices, ensure_contained(out_dir / strip_file, out_dir)))
 
-        kf_dir = ensure_contained(out_dir / "keyframes" / sc_id, out_dir)
+        kf_dir = ensure_strict_child(out_dir / "keyframes" / sc_id, out_dir)
         kf_dir.mkdir(parents=True, exist_ok=True)
         keyframe_records: list[dict] = []
         for slot, s_idx in enumerate(key_indices):
@@ -773,6 +1185,18 @@ def main() -> None:
             if encode_mp4(frame_dir, candidate_mp4, fps):
                 mp4_file = candidate_mp4.name
 
+        trace_file = f"traces/{sc_id}.json"
+        trace_path = ensure_contained(out_dir / trace_file, out_dir)
+        trace_path.parent.mkdir(parents=True, exist_ok=True)
+        trace_payload = {
+            "id": sc_id,
+            "trace": sc.get("trace") or [],
+            "events": sc.get("events") or [],
+        }
+        trace_path.write_text(json.dumps(trace_payload, separators=(",", ":")) + "\n", encoding="utf-8")
+
+        motion_file = f"{sc_id}_motion.png"
+
         packed_scenarios.append(
             {
                 "id": sc_id,
@@ -790,19 +1214,26 @@ def main() -> None:
                 "heap": sc.get("heap", {}),
                 "uniqueEvents": sc["uniqueEvents"],
                 "stripFile": strip_file,
+                "motionFile": motion_file,
+                "traceFile": trace_file,
                 "timelineFile": timeline_file,
                 "mp4File": mp4_file,
                 "keyframes": keyframe_records,
             }
         )
 
+    startup_ok = len(raw.get("startupErrors") or []) == 0
     baseline_ok = True
     if args.update_baseline:
-        ok, msgs = update_baselines(out_dir, baseline_dir, packed_scenarios)
-        for m in msgs:
-            print(m)
-        if not ok:
+        if not startup_ok:
+            print("REFUSED baseline update: startupErrors detected in run.")
             baseline_ok = False
+        else:
+            ok, msgs = update_baselines(out_dir, baseline_dir, packed_scenarios)
+            for m in msgs:
+                print(m)
+            if not ok:
+                baseline_ok = False
 
     if args.check_baseline:
         ok, lines = check_baselines(out_dir, baseline_dir, packed_scenarios)
@@ -811,12 +1242,12 @@ def main() -> None:
         if not ok:
             baseline_ok = False
 
-    # Render filmstrips AFTER check_baselines so [PASS]/[FAIL] matches the authoritative verdict!
+    # Render filmstrips & Motion Cards AFTER check_baselines so [PASS]/[FAIL] matches authoritative verdict!
     for idx, (sc, key_indices, strip_out) in enumerate(strip_jobs):
         sc["effectivePassed"] = packed_scenarios[idx]["effectivePassed"]
         render_filmstrip(sc, key_indices, strip_out)
+        render_motion_card(sc, ensure_contained(out_dir / packed_scenarios[idx]["motionFile"], out_dir))
 
-    startup_ok = len(raw.get("startupErrors") or []) == 0
     aggregate_passed = startup_ok and all(s["effectivePassed"] for s in packed_scenarios) and baseline_ok
 
     write_digest(out_dir, raw, packed_scenarios, baseline_checked=bool(args.check_baseline), aggregate_passed=aggregate_passed)
@@ -839,7 +1270,7 @@ def main() -> None:
     ensure_contained(out_dir / "summary.json", out_dir).write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
 
     if not args.keep_raw:
-        frames_root = ensure_contained(out_dir / "_frames", out_dir)
+        frames_root = ensure_strict_child(out_dir / "_frames", out_dir, direct_child=True)
         if frames_root.is_dir():
             shutil.rmtree(frames_root)
         if raw_path.is_file():

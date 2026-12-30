@@ -13,6 +13,7 @@ from pathlib import Path
 from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 from artifacts_common import resolve_artifacts_root
+from qa_pack import find_first_divergence_py, validate_trace_payload
 
 HISTORY_PATH = resolve_artifacts_root() / "qa" / "history.json"
 
@@ -126,13 +127,14 @@ def main() -> None:
         f"- **Before:** `{dir_a}`" + (f" (tag=`{sum_a['tag']}`)" if sum_a.get("tag") else ""),
         f"- **After:**  `{dir_b}`" + (f" (tag=`{sum_b['tag']}`)" if sum_b.get("tag") else ""),
         "",
-        "| Scenario | Verdict | dEnd (x,y) | dPeak | dp95 ms | Max Visual Diff | Matched Ticks | Added/Removed Events | Heatmap |",
-        "| :--- | :--- | :--- | ---: | ---: | ---: | ---: | :--- | :--- |",
+        "| Scenario | Verdict | dEnd (x,y) | dPeak | dp95 ms | Max Visual Diff | Matched Ticks | 1st Divergence | Added/Removed Events | Heatmap |",
+        "| :--- | :--- | :--- | ---: | ---: | ---: | ---: | :--- | :--- | :--- |",
     ]
 
+    div_details: list[str] = []
     inconclusive = False
     if not common:
-        md_lines.append("| *(no overlapping scenarios)* | **INCONCLUSIVE** | — | — | — | — | 0 | — | — |")
+        md_lines.append("| *(no overlapping scenarios)* | **INCONCLUSIVE** | — | — | — | — | 0 | — | — | — |")
         inconclusive = True
 
     for sc_id in common:
@@ -193,10 +195,78 @@ def main() -> None:
             render_diff_sheet(sc_id, top, diff_png)
             heatmap_link = f"[diff]({diff_png.name})"
 
+        div_cell = "—"
+        ta_rel = sa.get("traceFile")
+        tb_rel = sb.get("traceFile")
+        if not ta_rel or not tb_rel:
+            div_cell = "**INCONCLUSIVE**"
+            inconclusive = True
+        else:
+            ta_path = dir_a / ta_rel
+            tb_path = dir_b / tb_rel
+            if ta_path.is_file() and tb_path.is_file():
+                try:
+                    ta_obj = json.loads(ta_path.read_text(encoding="utf-8"))
+                    tb_obj = json.loads(tb_path.read_text(encoding="utf-8"))
+                except (OSError, json.JSONDecodeError):
+                    div_cell = "**INCONCLUSIVE**"
+                    inconclusive = True
+                    ta_obj = None
+                    tb_obj = None
+                if isinstance(ta_obj, dict) and isinstance(tb_obj, dict):
+                    ta_trace = ta_obj.get("trace")
+                    tb_trace = tb_obj.get("trace")
+                    exp_ticks_a = sa["totalTicks"] if isinstance(sa.get("totalTicks"), int) and not isinstance(sa.get("totalTicks"), bool) else None
+                    exp_ticks_b = sb["totalTicks"] if isinstance(sb.get("totalTicks"), int) and not isinstance(sb.get("totalTicks"), bool) else None
+                    err_a, _, _ = validate_trace_payload(ta_trace, exp_ticks_a)
+                    err_b, _, _ = validate_trace_payload(tb_trace, exp_ticks_b)
+                    if err_a is not None or err_b is not None:
+                        div_cell = "**INCONCLUSIVE**"
+                        inconclusive = True
+                    else:
+                        exp_ticks = max(int(exp_ticks_a or 0), int(exp_ticks_b or 0))
+                        div = find_first_divergence_py(
+                            ta_trace,
+                            tb_trace,
+                            ta_obj.get("events", []),
+                            tb_obj.get("events", []),
+                            expected_total_ticks=exp_ticks if exp_ticks > 0 else None,
+                        )
+                        if div is not None:
+                            div_cell = f"`t={div['tick']}` ({','.join(div['fields'])})"
+                            div_details.append(f"### First Divergence: `{sc_id}` at `t={div['tick']}` ({', '.join(div['fields'])})")
+                            for w in div["window"]:
+                                wa = w.get("a")
+                                wb = w.get("b")
+                                a_str = (
+                                    f"({wa.get('x')},{wa.get('y')} v={wa.get('v')} {wa.get('anim')})"
+                                    if isinstance(wa, dict)
+                                    else "none"
+                                )
+                                b_str = (
+                                    f"({wb.get('x')},{wb.get('y')} v={wb.get('v')} {wb.get('anim')})"
+                                    if isinstance(wb, dict)
+                                    else "none"
+                                )
+                                div_details.append(
+                                    f"- `t={w.get('t')}`: before=`{a_str}` ev=`{w.get('eventsA')}` | after=`{b_str}` ev=`{w.get('eventsB')}`"
+                                )
+                        else:
+                            div_cell = "`none (0)`"
+                else:
+                    div_cell = "**INCONCLUSIVE**"
+                    inconclusive = True
+            else:
+                div_cell = "**INCONCLUSIVE**"
+                inconclusive = True
+
         md_lines.append(
             f"| `{sc_id}` | **{verdict}** | `({dx:+.1f}, {dy:+.1f})` | `{dpeak:+.2f}` | `{dp95:+.2f}` | "
-            f"{diff_cell} | {len(shared_ticks) - missing_pngs} | {' '.join(ev_delta) or '—'} | {heatmap_link} |"
+            f"{diff_cell} | {len(shared_ticks) - missing_pngs} | {div_cell} | {' '.join(ev_delta) or '—'} | {heatmap_link} |"
         )
+
+    if div_details:
+        md_lines.extend(["", *div_details])
 
     if only_a or only_b:
         md_lines.append("")
@@ -210,8 +280,8 @@ def main() -> None:
     out_md.write_text(content, encoding="utf-8")
     print(content)
     print(f"Wrote diff digest: {out_md}")
-    if inconclusive and not common:
-        sys.exit(1)
+    if inconclusive:
+        sys.exit(2)
 
 
 if __name__ == "__main__":

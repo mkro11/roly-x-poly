@@ -11,7 +11,7 @@ const SCENARIOS_DIR = path.join(ROOT, "qa", "scenarios");
 const ARTIFACTS_ROOT = resolveArtifactsRoot();
 const QA_ARTIFACTS_ROOT = path.join(ARTIFACTS_ROOT, "qa");
 const HISTORY_PATH = path.join(QA_ARTIFACTS_ROOT, "history.json");
-const SAFE_ID_RE = /^[A-Za-z0-9._-]+$/;
+const SAFE_ID_RE = /^[A-Za-z0-9](?:[A-Za-z0-9._-]{0,126}[A-Za-z0-9_-])?$/;
 
 function stripAnsi(str) {
   return str.replace(/\x1b\[[0-9;]*[A-Za-z]/g, "");
@@ -128,9 +128,9 @@ function loadScenarios(opts) {
   const seenIds = new Set();
   return files.map((filePath) => {
     const raw = JSON.parse(fs.readFileSync(filePath, "utf8"));
-    const id = typeof raw.id === "string" ? raw.id.trim() : "";
-    if (!id || !SAFE_ID_RE.test(id) || id.includes("..")) {
-      throw new Error(`Invalid scenario id "${id}" in ${filePath}. Allowed: [A-Za-z0-9._-]`);
+    const id = raw.id;
+    if (typeof id !== "string" || id !== id.trim() || !SAFE_ID_RE.test(id) || id.includes("..")) {
+      throw new Error(`Invalid scenario id "${String(id)}" in ${filePath}.`);
     }
     if (seenIds.has(id)) {
       throw new Error(`Duplicate scenario id "${id}" in ${filePath}.`);
@@ -309,6 +309,9 @@ function evaluateScenario(scenario, samples, allEvents, runMetrics, perf, heap, 
   if (a.maxFrameP95Ms !== undefined && perf.frameMs.p95 > a.maxFrameP95Ms) {
     failures.push(`frameP95=${perf.frameMs.p95}ms > maxFrameP95Ms=${a.maxFrameP95Ms}ms`);
   }
+  if (a.maxRenderP95Ms !== undefined && perf.renderMs.p95 > a.maxRenderP95Ms) {
+    failures.push(`renderP95=${perf.renderMs.p95}ms > maxRenderP95Ms=${a.maxRenderP95Ms}ms`);
+  }
   if (a.maxSimP95Ms !== undefined && perf.simMs.p95 > a.maxSimP95Ms) {
     failures.push(`simP95=${perf.simMs.p95}ms > maxSimP95Ms=${a.maxSimP95Ms}ms`);
   }
@@ -317,6 +320,21 @@ function evaluateScenario(scenario, samples, allEvents, runMetrics, perf, heap, 
   }
   if (a.endAnimState !== undefined && lastSample.animState !== a.endAnimState) {
     failures.push(`endAnimState=${lastSample.animState} != ${a.endAnimState}`);
+  }
+  if (scenario.expectedEnd) {
+    const exp = scenario.expectedEnd;
+    if (Math.abs(lastSample.x - exp.x) > 0.1) {
+      failures.push(`expectedEnd.x=${exp.x} != actual ${lastSample.x}`);
+    }
+    if (Math.abs(lastSample.y - exp.y) > 0.1) {
+      failures.push(`expectedEnd.y=${exp.y} != actual ${lastSample.y}`);
+    }
+    if (Math.abs(lastSample.speed - exp.speed) > 0.05) {
+      failures.push(`expectedEnd.speed=${exp.speed} != actual ${lastSample.speed}`);
+    }
+    if (lastSample.animState !== exp.animState) {
+      failures.push(`expectedEnd.animState=${exp.animState} != actual ${lastSample.animState}`);
+    }
   }
 
   return {
@@ -451,26 +469,7 @@ async function main() {
       await page.setViewportSize({ width: targetVp.w, height: targetVp.h });
 
       await page.evaluate((sc) => {
-        const api = window.__ROLY_DEBUG__;
-        api.setSeed(sc.seed ?? 1337);
-        api.resetRun();
-        api.pause();
-        if (sc.start?.checkpoint) {
-          api.playScenario({ ...sc, inputs: [], totalTicks: 0 });
-          api.pause();
-        } else if (sc.start?.section) {
-          api.warpToSection(sc.start.section, sc.start);
-        } else if (sc.start?.x !== undefined && sc.start?.y !== undefined) {
-          api.warp(sc.start.x, sc.start.y, sc.start);
-        }
-        if (sc.stress) {
-          api.setPerfStress({
-            enabled: true,
-            ...sc.stress,
-            ...(sc.viewport ? { renderWidth: sc.viewport.w, renderHeight: sc.viewport.h } : {}),
-          });
-        }
-        api.enqueueInputs(sc.inputs ?? []);
+        window.__ROLY_DEBUG__.prepareScenario(sc, { paused: true });
       }, scenario);
 
       const heapStartMB = await page.evaluate(() => window.__ROLY_DEBUG__.getPerf().jsHeapMB);
@@ -478,8 +477,10 @@ async function main() {
       const samples = [];
       const allEvents = [];
       const anomalies = [];
-      const totalTicks = Math.max(1, Number(scenario.totalTicks) || 120);
+      const rawTotal = Number(scenario.totalTicks);
+      const totalTicks = Number.isFinite(rawTotal) ? Math.max(0, Math.floor(rawTotal)) : 120;
       const stride = opts.stride;
+      const renderEveryTick = Boolean(scenario.stress || scenario.id.startsWith("soak_"));
       const totalFramesExpected = Math.ceil(totalTicks / stride) + 1;
       const midIdx = Math.floor(totalFramesExpected / 2);
 
@@ -527,8 +528,8 @@ async function main() {
       while (elapsedTicks < totalTicks) {
         const stepCount = Math.min(stride, totalTicks - elapsedTicks);
         const stepRes = await page.evaluate(
-          (n) => window.__ROLY_DEBUG__.stepTicks(n),
-          stepCount
+          ({ n, everyTick }) => window.__ROLY_DEBUG__.stepTicks(n, undefined, { renderEveryTick: everyTick }),
+          { n: stepCount, everyTick: renderEveryTick }
         );
         elapsedTicks += stepCount;
         await captureSample(stepRes.events);
@@ -551,6 +552,7 @@ async function main() {
 
       const perf = await page.evaluate(() => window.__ROLY_DEBUG__.getPerf());
       const runMetrics = await page.evaluate(() => window.__ROLY_DEBUG__.getRunMetrics());
+      const trace = await page.evaluate(() => window.__ROLY_DEBUG__.getTrace());
       const heapEndMB = perf.jsHeapMB;
       const heap = {
         startMB: heapStartMB,
@@ -601,6 +603,7 @@ async function main() {
         frameDir,
         samples,
         events: allEvents,
+        trace,
         perf,
         heap,
         checks,
@@ -653,20 +656,33 @@ async function main() {
     throw new Error(`qa_pack.py exited with status ${packRes.status}`);
   }
 
-  const allPassed = startupErrors.length === 0 && rawResults.every((r) => r.passed) && !packFailed;
+  const summaryPath = path.join(outDir, "summary.json");
+  let authoritativePassed = startupErrors.length === 0 && rawResults.every((r) => r.passed) && !packFailed;
+  let authoritativeFailedCount = rawResults.filter((r) => !r.passed).length;
+  if (fs.existsSync(summaryPath)) {
+    try {
+      const summary = JSON.parse(fs.readFileSync(summaryPath, "utf8"));
+      authoritativePassed = Boolean(summary.aggregatePassed) && !packFailed;
+      if (Array.isArray(summary.scenarios)) {
+        authoritativeFailedCount = summary.scenarios.filter((s) => !s.effectivePassed).length;
+      }
+    } catch {
+      authoritativePassed = false;
+    }
+  }
   appendHistory({
     timestamp: rawPayload.generatedAt,
     tag: opts.tag ?? null,
     outDir,
-    passed: allPassed,
+    passed: authoritativePassed,
     scenarioCount: rawResults.length,
-    failedCount: rawResults.filter((r) => !r.passed).length,
+    failedCount: authoritativeFailedCount,
     scenarios: rawResults.map((r) => r.id),
   });
 
   console.log(`\nQA Digest : ${path.join(outDir, "digest.md")}`);
   console.log(`QA Gallery: ${path.join(outDir, "report.html")}`);
-  process.exitCode = allPassed ? 0 : 1;
+  process.exitCode = authoritativePassed ? 0 : 1;
 }
 
 main().catch((err) => {

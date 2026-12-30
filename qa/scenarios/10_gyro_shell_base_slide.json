@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "10_gyro_shell_base_slide",
+  "title": "BASE Slide & Gyro-Shell Roll",
+  "description": "Tests BASE species ground power-slide and slot 8 Gyro-Shell armored roll.",
+  "seed": 1337,
+  "start": {
+    "x": 120,
+    "y": 260,
+    "snapToGround": true,
+    "speciesMode": "BASE",
+    "activeAux": 8,
+    "facing": 1
+  },
+  "totalTicks": 150,
+  "inputs": [
+    { "startTick": 0, "endTick": 149, "input": { "right": true } },
+    { "startTick": 40, "endTick": 58, "input": { "down": true } },
+    { "startTick": 62, "endTick": 140, "input": { "auxHeld": true } }
+  ],
+  "assertions": {
+    "minX": 430,
+    "mustEmitEvents": ["slide", "gyro_roll"],
+    "mustNotRespawn": true
+  }
+}

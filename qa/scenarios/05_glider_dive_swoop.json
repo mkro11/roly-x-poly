@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "05_glider_dive_swoop",
+  "title": "Chitin Glider Dive & Swoop",
+  "description": "Launches off Section 08 Glide Tower and alternates mouse dive/swoop pitch across the valley.",
+  "seed": 1337,
+  "start": {
+    "section": "08_glide_tower",
+    "snapToGround": true,
+    "activeAux": 2,
+    "facing": 1
+  },
+  "totalTicks": 210,
+  "inputs": [
+    { "startTick": 0, "endTick": 58, "input": { "right": true } },
+    { "startTick": 45, "endTick": 80, "input": { "auxHeld": true, "aimOffset": { "dx": 120, "dy": 110 } } },
+    { "startTick": 81, "endTick": 115, "input": { "auxHeld": true, "aimOffset": { "dx": 120, "dy": -110 } } },
+    { "startTick": 116, "endTick": 150, "input": { "auxHeld": true, "aimOffset": { "dx": 120, "dy": 110 } } },
+    { "startTick": 151, "endTick": 185, "input": { "auxHeld": true, "aimOffset": { "dx": 120, "dy": -110 } } },
+    { "startTick": 186, "endTick": 209, "input": { "auxHeld": true, "aimOffset": { "dx": 120, "dy": 60 } } }
+  ],
+  "assertions": {
+    "minX": 5300,
+    "minPeakSpeed": 8.0,
+    "mustEmitEvents": ["glide_start", "glide_swoop_snap"],
+    "mustNotRespawn": true
+  }
+}

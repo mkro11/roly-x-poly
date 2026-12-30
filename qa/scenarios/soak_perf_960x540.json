@@ -33,6 +33,8 @@
   "assertions": {
     "mustNotRespawn": true,
     "maxSimP95Ms": 8.0,
+    "maxRenderP95Ms": 35.0,
+    "maxFrameP95Ms": 40.0,
     "maxHeapDeltaMB": 40
   }
 }
