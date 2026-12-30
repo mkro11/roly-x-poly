@@ -102,9 +102,9 @@ export function createQaOverlay(
     marginBottom: "8px",
   });
   const titleEl = document.createElement("strong");
-  titleEl.textContent = "QA STUDIO (F4)";
+  titleEl.textContent = "WorkQA (F4)";
   titleEl.style.color = "#6cf2ff";
-  const closeBtn = makeButton("×", "Hide QA Drawer (F4)");
+  const closeBtn = makeButton("×", "Hide WorkQA (F4)");
   closeBtn.style.padding = "1px 6px";
   blurOnClick(closeBtn, () => hide());
   header.append(titleEl, closeBtn);

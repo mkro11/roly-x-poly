@@ -21,6 +21,8 @@
     "beats:diff": "tsx scripts/beats/diff.ts",
     "beats:digest": "tsx scripts/beats/analyze.ts",
     "beats:install-desktop": "tsx scripts/beats/install_desktop.ts",
+    "workqa": "node scripts/qa_dev.mjs",
+    "workqa:install": "node scripts/run_python.mjs scripts/install_workqa_app.py",
     "qa:dev": "node scripts/qa_dev.mjs",
     "qa:fast": "tsx scripts/qa_fast.ts",
     "qa:fast:check": "tsx scripts/qa_fast.ts --check-baseline",

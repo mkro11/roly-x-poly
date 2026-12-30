@@ -26,8 +26,14 @@ function openBrowser(url) {
   }
 }
 
-const noOpen = process.argv.includes("--no-open");
-const child = spawn(process.execPath, [VITE_BIN, "--host", "127.0.0.1"], {
+const args = process.argv.slice(2);
+const noOpen = args.includes("--no-open");
+const portIdx = args.indexOf("--port");
+const port = portIdx !== -1 && args[portIdx + 1] ? args[portIdx + 1] : null;
+const viteArgs = [VITE_BIN, "--host", "127.0.0.1"];
+if (port) viteArgs.push("--port", port);
+
+const child = spawn(process.execPath, viteArgs, {
   cwd: ROOT,
   stdio: ["inherit", "pipe", "pipe"],
 });
@@ -43,7 +49,7 @@ const handleChunk = (chunk, stream) => {
   if (match) {
     opened = true;
     const qaUrl = `http://127.0.0.1:${match[1]}/?qa=1`;
-    console.log(`\nQA Studio URL: ${qaUrl}\n`);
+    console.log(`\nWorkQA URL: ${qaUrl}\n`);
     if (!noOpen) openBrowser(qaUrl);
   }
 };
