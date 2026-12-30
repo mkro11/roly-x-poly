@@ -434,8 +434,9 @@ export class MapRenderer {
       this.anchorOverlay.circle(a.x, a.y, 4).fill(col);
     }
 
-    // Apply pixel-snapped camera transform so nearest-neighbor sprites never shimmer!
-    this.worldContainer.x = -Math.round(cam.x);
-    this.worldContainer.y = -Math.round(cam.y);
+    // Apply subtle speed-coupled zoom and pixel-snapped camera transform!
+    this.worldContainer.scale.set(cam.zoom);
+    this.worldContainer.x = -Math.round(cam.x * cam.zoom);
+    this.worldContainer.y = -Math.round(cam.y * cam.zoom);
   }
 }

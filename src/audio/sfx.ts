@@ -147,6 +147,9 @@ export class SynthSfx {
         case "thruster_overburn":
           this.tone(300, 1180, 0.18, "sawtooth", 0.055);
           break;
+        case "aux_overheat":
+          this.tone(240, 95, 0.16, "sawtooth", 0.042);
+          break;
         case "gyro_roll":
           this.tone(320, 190, 0.08, "triangle", 0.04);
           break;

@@ -1,13 +1,14 @@
 import { Container, Graphics, Text, TextStyle } from "pixi.js";
 import { NATIVE_H, NATIVE_W, PHYSICS } from "../constants";
 import type { AuxSlot, InputSnapshot } from "../input";
-import { getActiveAuxGauge, getAuxName } from "../sim/auxMobility";
+import { getActiveAuxStatus, getAuxName, getAuxResourceStatus } from "../sim/auxMobility";
 import type { PlayerState } from "../sim/player";
 
 /**
  * Ultra-clean minimal HUD locked strictly to two elements:
  *  - Top-left: Sleek segmented 4-tier speed/momentum bar (0..18 px/f)
- *  - Bottom-left: Compact 7-slot (8 in BASE mode) Aux Mobility bar with tiny integrated active Aux gauge
+ *  - Bottom-left: Compact 7-slot (8 in BASE mode) Aux Mobility bar with tracked
+ *    shot pips, cooldown/overheat sweeps, and fuel/stamina bars
  * Plus a crisp pixel crosshair and brief fade toast on mode/slot changes.
  */
 export class HudRenderer {
@@ -35,7 +36,7 @@ export class HudRenderer {
     for (let i = 0; i < 8; i++) {
       const lbl = new Text({ text: `${i + 1}`, style: keyStyle });
       lbl.x = 14 + i * 19;
-      lbl.y = NATIVE_H - 33;
+      lbl.y = NATIVE_H - 34;
       this.slotLabels.push(lbl);
       this.container.addChild(lbl);
     }
@@ -152,6 +153,8 @@ export class HudRenderer {
     const maxSlots = p.speciesMode === "ROLY" ? 7 : 8;
     const sg = this.slotsGfx;
     sg.clear();
+    const flashHot = (p.ticks >> 2) % 2 === 0;
+
     for (let i = 0; i < 8; i++) {
       const visible = i < maxSlots;
       this.slotLabels[i].visible = visible;
@@ -159,21 +162,72 @@ export class HudRenderer {
 
       const s = (i + 1) as AuxSlot;
       const active = p.activeAux === s;
+      const st = getAuxResourceStatus(p, s);
       const sx = 8 + i * 19;
-      const sy = NATIVE_H - 24;
-      sg.rect(sx, sy, 16, 16).fill({ color: active ? 0x1a2d54 : 0x0b1021, alpha: active ? 0.92 : 0.72 });
-      sg.rect(sx, sy, 16, 16).stroke({ width: active ? 1.5 : 1, color: active ? 0x6cf2ff : 0x2a3f6e });
+      const sy = NATIVE_H - 25;
+
+      const borderCol = st.overheated
+        ? flashHot
+          ? 0xff5a52
+          : 0xff9a3c
+        : active
+          ? 0x6cf2ff
+          : 0x2a3f6e;
+      sg.rect(sx, sy, 16, 16).fill({
+        color: st.overheated ? 0x38151d : active ? 0x1a2d54 : 0x0b1021,
+        alpha: active ? 0.94 : 0.76,
+      });
       this.drawIcon(s, sx + 8, sy + 7, active);
 
-      // Tiny integrated Aux Gauge along bottom edge of active slot!
-      if (active) {
-        const gauge = getActiveAuxGauge(p);
-        if (gauge !== null) {
-          const clamped = Math.max(0, Math.min(1, gauge));
-          sg.rect(sx + 1, sy + 13, 14, 2).fill({ color: 0x080d1b, alpha: 0.9 });
-          if (clamped > 0.02) {
-            sg.rect(sx + 1, sy + 13, Math.round(14 * clamped), 2).fill(clamped > 0.3 ? 0x6cf2ff : 0xff9a3c);
-          }
+      // Vertical cooldown / overheat sweep overlay inside slot box
+      const cd = Math.max(0, Math.min(1, st.cooldownRatio ?? 0));
+      if (cd > 0.02) {
+        const h = Math.max(1, Math.round(14 * cd));
+        sg.rect(sx + 1, sy + 15 - h, 14, h).fill({
+          color: st.overheated ? 0xff453a : 0x060914,
+          alpha: st.overheated ? 0.42 : 0.56,
+        });
+      }
+
+      // Crisp border on top of sweep
+      sg.rect(sx, sy, 16, 16).stroke({ width: active ? 1.5 : 1, color: borderCol });
+
+      // Discrete shot / charge pips along top-left edge for charge-based items!
+      if (st.maxCharges && st.maxCharges > 0) {
+        const ready = st.charges ?? 0;
+        for (let c = 0; c < st.maxCharges; c++) {
+          const px = sx + 2 + c * 4;
+          const py = sy + 2;
+          const filledPip = c < ready;
+          sg.rect(px, py, 3, 2).fill(
+            filledPip ? (active ? 0xfff2b2 : 0x6cf2ff) : 0x1b2847
+          );
+        }
+      }
+
+      // Integrated resource / recharge / fuel / overheat bar directly under slot!
+      const isDepleted =
+        st.overheated ||
+        st.active ||
+        st.ratio < 0.99 ||
+        (st.maxCharges !== undefined && (st.charges ?? 0) < st.maxCharges);
+      if (active || isDepleted) {
+        const barY = sy + 18;
+        const clamped = Math.max(0, Math.min(1, st.ratio));
+        sg.rect(sx, barY, 16, 3).fill({ color: 0x080d1b, alpha: 0.92 });
+        if (clamped > 0.02) {
+          const fillCol = st.overheated
+            ? flashHot
+              ? 0xff5a52
+              : 0xff9a3c
+            : (st.secondaryRatio ?? 0) >= PHYSICS.glideSwoopSnapThreshold
+              ? 0xffd666
+              : st.kind === "CHARGES" && (st.charges ?? 0) === 0
+                ? 0xff9a3c
+                : clamped > 0.28
+                  ? 0x6cf2ff
+                  : 0xff9a3c;
+          sg.rect(sx + 1, barY + 1, Math.max(1, Math.round(14 * clamped)), 1).fill(fillCol);
         }
       }
     }
@@ -202,10 +256,15 @@ export class HudRenderer {
     if (this.debugVisible) {
       const spd = Math.hypot(p.vx, p.vy);
       const tier = spd >= PHYSICS.hyperSpeedThreshold ? "HYPER" : spd >= PHYSICS.overdriveThreshold ? "MACH" : "BASE";
+      const st = getActiveAuxStatus(p);
+      const resStr = st.overheated
+        ? "HEAT"
+        : st.maxCharges !== undefined
+          ? `${st.charges}/${st.maxCharges}`
+          : `${Math.round(st.ratio * 100)}%`;
       this.debugText.text =
         `${p.speciesMode}(${p.rollMode}) +${p.speedUpgradeStacks} | ${tier} ${spd.toFixed(2)} | ` +
-        `[${p.activeAux}] ${getAuxName(p.activeAux)} | ${p.animState} | L${p.loopLayer} G${p.gravDir}` +
-        (p.zeroGActive ? " [0G]" : p.drillActive ? " [DRILL]" : p.blinkActive ? " [BLINK]" : p.thrusterActive ? " [ION]" : "");
+        `[${p.activeAux}] ${getAuxName(p.activeAux)} (${resStr}) | ${p.animState} | L${p.loopLayer} G${p.gravDir}`;
     }
   }
 }

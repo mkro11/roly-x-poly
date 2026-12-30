@@ -28,7 +28,7 @@ export const PHYSICS = {
   rollEnterMinSpeed: 0.8,
   rollExitMinSpeed: 0.5,
   rollTuckBoost: 1.4,
-  rollTuckCooldown: 20,
+  rollTuckCooldown: 32,
   rollDriveAccel: 0.032,
   rollDriveCap: 6.6, // Active roll-pumping beats base run speed!
   rollWallRicochetMin: 6.5,
@@ -65,6 +65,7 @@ export const PHYSICS = {
   airDragFactor: 0.96875,
   coyoteFrames: 6,
   jumpBufferFrames: 7,
+  auxBufferFrames: 6,
   dropThroughFrames: 12,
 
   // Universal Wall-Slide & Snappy Auto-Kick Wall-Jump
@@ -98,7 +99,7 @@ export const PHYSICS = {
   cleanCatchWindowFrames: 7,
   cleanCatchBoost: 1.2,
 
-  // Aux 1: Always-Fire Projectile Grapple (Swing Overhead vs. Zip-Pull Ground/Low!)
+  // Aux 1: Always-Fire Projectile Grapple (2 Tether Charges + Swing Overhead vs. Zip-Pull Ground/Low!)
   grappleRange: 235,
   grappleShotSpeed: 22.0,
   grappleRetractSpeed: 28.0,
@@ -107,18 +108,20 @@ export const PHYSICS = {
   grappleReelSpeed: 2.6,
   grapplePumpAccel: 0.16,
   grappleDamping: 0.999,
-  grappleReleaseBoost: 2.2,
-  grappleCooldownFrames: 6,
-  grappleMissCooldownFrames: 6,
+  grappleReleaseBoost: 2.1,
+  grappleMaxCharges: 2,
+  grappleChargeRechargeFrames: 75,
+  grappleCooldownFrames: 8,
+  grappleMissCooldownFrames: 12,
   grappleZipAngleRad: 0.38, // <= ~22° above horizontal triggers Kinetic Zip-Pull instead of ground-stalling pendulum
-  grappleZipAccel: 0.58,
-  grappleZipMaxSpeed: 13.5,
+  grappleZipAccel: 0.56,
+  grappleZipMaxSpeed: 13.0,
   grappleZipReleaseDist: 28,
-  grappleZipExitBoost: 1.8,
+  grappleZipExitBoost: 1.7,
 
-  // Aux 2: Chitin Glider (Mouse-Pitch Dive-Charge -> Swoop-Snap + Air-Brake Flare!)
+  // Aux 2: Chitin Glider (Wing Stamina + Mouse-Pitch Dive-Charge -> Swoop-Snap + Air-Brake Flare!)
   glideMinSpeed: 3.2,
-  glideMaxSpeed: 13.0,
+  glideMaxSpeed: 12.8,
   glideInitialSpeed: 4.8,
   glidePitchAccel: 0.085,
   glidePitchRate: 0.14,
@@ -132,50 +135,72 @@ export const PHYSICS = {
   glideSwoopSnapThreshold: 0.35,
   glideSwoopSnapLift: 2.2,
   glideBrakeDecel: 0.36,
+  glideMaxStamina: 180,
+  glideStaminaDrain: 0.72,
+  glideDiveStaminaGain: 0.42,
+  glideSwoopStaminaRefund: 28,
+  glideGroundRecharge: 3.0,
+  glideAirRecharge: 0.45,
+  glideOverheatFrames: 45,
 
-  // Aux 3: Mag-Flux Core / Antigrav (Tap = Instant Flux Flip, Hold midair = Zero-G Velocity Lock!)
-  antigravCooldownFrames: 10,
+  // Aux 3: Mag-Flux Core / Antigrav (2 Air Flips + Hold Zero-G Velocity Lock w/ Overheat!)
+  antigravMaxFlips: 2,
+  antigravFlipRechargeFrames: 72,
+  antigravCooldownFrames: 12,
   antigravAutoRevertY: -70,
   antigravFlipImpulse: 4.4,
   antigravHoldDelayFrames: 8,
   antigravZeroGMaxFuel: 84,
   antigravZeroGSteer: 0.085,
   antigravZeroGRecharge: 1.8,
+  antigravZeroGRechargeDelay: 20,
+  antigravOverheatFrames: 55,
 
-  // Aux 4: Phase Thorax (360° Cursor Blink, Ghosts Destructible Barriers, Slope Wave-Dash!)
+  // Aux 4: Phase Thorax (2 Blink Charges, Ghosts Destructible Barriers, Slope Wave-Dash 50% Refund!)
   blinkDistance: 96,
   blinkDurationFrames: 6,
-  blinkExitSpeed: 8.6,
-  blinkWaveDashSpeed: 12.4,
-  blinkCooldownFrames: 34,
-  blinkWaveDashCooldown: 14,
+  blinkExitSpeed: 8.4,
+  blinkWaveDashSpeed: 12.2,
+  blinkMaxCharges: 2,
+  blinkChargeRechargeFrames: 54,
+  blinkCooldownFrames: 14,
+  blinkWaveDashCooldown: 10,
 
-  // Aux 5: Piston Lance / Recoil-Pogo (Fires opposite cursor; Surface Super-Pogo = 1.45x + fast CD!)
-  pogoPower: 8.8,
+  // Aux 5: Piston Lance / Recoil-Pogo (2 Kinetic Shells; Surface Super-Pogo = 1.45x + 65% Shell Refund!)
+  pogoPower: 8.6,
   pogoSuperMult: 1.45,
   pogoSurfaceRadius: 38,
-  pogoCooldownFrames: 30,
-  pogoSuperCooldownFrames: 12,
+  pogoMaxCharges: 2,
+  pogoChargeRechargeFrames: 56,
+  pogoCooldownFrames: 16,
+  pogoSuperCooldownFrames: 10,
 
-  // Aux 6: Chitin Drill / Sub-Drill (Terrain Swim + Hyper-Speed Apex Breach + 100%-Speed Barrier Shrapnel!)
-  drillSpeed: 8.8,
-  drillTurnRate: 0.24,
-  drillBreachBoost: 11.8,
-  drillMaxFuel: 110,
-  drillFuelRecharge: 1.6,
-  drillEntryReach: 24,
+  // Aux 6: Chitin Drill / Sub-Drill (Verified Solid Entry + Breach Lockout + Overheat!)
+  drillSpeed: 8.6,
+  drillTurnRate: 0.22,
+  drillBreachBoost: 11.4,
+  drillMaxFuel: 96,
+  drillFuelRecharge: 1.5,
+  drillRechargeDelayFrames: 18,
+  drillBreachCooldownFrames: 20,
+  drillOverheatFrames: 68,
+  drillEntryReach: 28,
 
-  // Aux 7: Ion Thruster (Active Cursor Fuel Propulsion + Overburn Pop!)
-  thrusterAccel: 0.56,
-  thrusterMaxSpeed: 10.6,
-  thrusterMaxFuel: 88,
-  thrusterGroundRecharge: 2.2,
+  // Aux 7: Ion Thruster (Dedicated Flight Physics + Clean Liftoff + Single Overburn Pop + Overheat!)
+  thrusterAccel: 0.44,
+  thrusterGroundAccel: 0.36,
+  thrusterMaxSpeed: 10.2,
+  thrusterMaxFuel: 80,
+  thrusterGroundRecharge: 2.0,
   thrusterAirRecharge: 0.45,
-  thrusterOverburnBoost: 3.6,
+  thrusterRechargeDelayFrames: 20,
+  thrusterOverheatFrames: 75,
+  thrusterOverburnBoost: 3.2,
 
-  // Aux 8: Gyro-Shell (BASE species only — core slope ball-roll without ROLY's advanced tech tree!)
+  // Aux 8: Gyro-Shell (BASE species only — core slope ball-roll w/ tracked Tuck-Burst CD!)
   gyroRollTuckBoost: 1.0,
   gyroRollMaxFlat: 5.8,
+  gyroTuckCooldownFrames: 24,
 
   // Destructible Environmental Barriers & Shrapnel
   barrierRollBreakSpeed: 6.8,
@@ -201,6 +226,9 @@ export const CAMERA = {
   lookaheadThreshold: 2.0,
   maxSpeed: 22,
   baseOffsetY: 16,
+  zoomBase: 0.88, // Slight baseline zoom-out (~14% more map visible at rest)
+  zoomHyper: 0.78, // Smooth extra zoom-out at Tier 3/4 Hyper-Speed!
+  zoomLerp: 0.045,
 } as const;
 
 export const WORLD = {

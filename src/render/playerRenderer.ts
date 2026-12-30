@@ -1,6 +1,7 @@
 import { AnimatedSprite, Container, Graphics, Sprite, Spritesheet } from "pixi.js";
 import { PHYSICS } from "../constants";
 import type { InputSnapshot } from "../input";
+import { getActiveAuxStatus } from "../sim/auxMobility";
 import type { AnimState, PlayerState, SimEvent } from "../sim/player";
 
 interface Particle {
@@ -154,6 +155,9 @@ export class PlayerRenderer {
         case "thruster_overburn":
           this.spawnBurst(ev.x, ev.y, 14, 0xff6b3d, 3.4, 0);
           break;
+        case "aux_overheat":
+          this.spawnBurst(ev.x, ev.y, 10, 0xff5a52, 2.2, 0.5);
+          break;
         case "barrier_phase":
           this.spawnBurst(ev.x, ev.y, 7, 0xc48cff, 2.0, 0);
           break;
@@ -242,13 +246,28 @@ export class PlayerRenderer {
 
     // Wall-slide sprite is already drawn bracing against LEFT wall looking RIGHT (matches facing = wallNx = +1)
     const visualFlip = p.wallSliding ? p.facing : p.gravDir === -1 ? -p.facing : p.facing;
-    this.sprite.scale.set(visualFlip, 1);
-    this.sprite.rotation = p.spriteAngle;
-    this.sprite.alpha = p.blinkActive ? 0.55 : p.drillActive ? 0.88 : 1.0;
+    if (p.blinkActive) {
+      // Phase-Blink warp silhouette: translucent violet-stretched form (NO windmilling MACH legs!)
+      this.sprite.scale.set(visualFlip * 1.18, 0.84);
+      this.sprite.rotation = Math.atan2(p.blinkDirY, Math.abs(p.blinkDirX)) * 0.45 * visualFlip;
+      this.sprite.tint = 0xd49eff;
+      this.sprite.alpha = 0.34;
+    } else if (p.thrusterActive && !p.grounded) {
+      // Ion Thruster crisp tilt along jet vector
+      this.sprite.scale.set(visualFlip, 1);
+      this.sprite.rotation = Math.atan2(p.thrusterDirY, Math.max(0.25, Math.abs(p.thrusterDirX))) * 0.42 * visualFlip;
+      this.sprite.tint = 0xffffff;
+      this.sprite.alpha = 1.0;
+    } else {
+      this.sprite.scale.set(visualFlip, 1);
+      this.sprite.rotation = p.spriteAngle;
+      this.sprite.tint = 0xffffff;
+      this.sprite.alpha = p.drillActive ? 0.38 : 1.0;
+    }
 
     const totalSpd = Math.hypot(p.vx, p.vy);
     const isHyper = totalSpd >= PHYSICS.hyperSpeedThreshold;
-    if ((totalSpd >= 6.4 || p.blinkActive) && p.ticks % 2 === 0) {
+    if ((totalSpd >= 6.4 || p.blinkActive) && (p.blinkActive || p.ticks % 2 === 0)) {
       const ghost = new Sprite(this.sprite.texture);
       ghost.anchor.copyFrom(this.sprite.anchor);
       ghost.x = this.sprite.x;
@@ -264,7 +283,7 @@ export class PlayerRenderer {
             : p.gravDir === -1 || p.zeroGActive
               ? 0xb678ff
               : 0x4780da;
-      ghost.alpha = p.blinkActive ? 0.65 : isHyper ? 0.54 : 0.4;
+      ghost.alpha = p.blinkActive ? 0.58 : isHyper ? 0.54 : 0.4;
       this.afterimageLayer.addChild(ghost);
       this.afterimages.push({ sprite: ghost, life: isHyper ? 12 : 10, maxLife: isHyper ? 12 : 10 });
     }
@@ -365,22 +384,24 @@ export class PlayerRenderer {
       }
     }
 
-    // Phase-Blink warp streak
+    // Phase-Blink warp streak & portal rings
     if (p.blinkActive) {
       this.tetherGfx
         .moveTo(p.blinkStartX, p.blinkStartY)
         .lineTo(p.x, p.y)
-        .stroke({ width: 6, color: 0xb678ff, alpha: 0.4 });
+        .stroke({ width: 7, color: 0xb678ff, alpha: 0.45 });
       this.tetherGfx
         .moveTo(p.blinkStartX, p.blinkStartY)
         .lineTo(p.x, p.y)
-        .stroke({ width: 2, color: 0xc4ffff, alpha: 0.95 });
+        .stroke({ width: 2, color: 0xc4ffff, alpha: 0.98 });
+      this.tetherGfx.circle(p.blinkStartX, p.blinkStartY, 10).stroke({ width: 1.5, color: 0xc48cff, alpha: 0.7 });
+      this.tetherGfx.circle(p.x, p.y, 12).stroke({ width: 1.5, color: 0x6cf2ff, alpha: 0.9 });
     }
 
     this.fxGfx.clear();
 
     // Tier 3 Hyper-Speed Slipstream shockwave arc (>= 9.5 px/f)
-    if (isHyper && !p.drillActive) {
+    if (isHyper && !p.drillActive && !p.blinkActive) {
       const ux = p.vx / totalSpd;
       const uy = p.vy / totalSpd;
       const px = -uy;
@@ -423,25 +444,29 @@ export class PlayerRenderer {
       }
     }
 
-    // Recoil-Lance / Kinetic Pogo directional blast shockwave
+    // Recoil-Lance / Kinetic Pogo directional blast shockwave (double golden ring on Surface Super-Pogo!)
     if (p.pogoFlashTimer > 0) {
-      const ratio = p.pogoFlashTimer / 12;
+      const ratio = p.pogoFlashTimer / 14;
       const bx = p.x + p.pogoBlastDirX * 14;
       const by = p.y + p.pogoBlastDirY * 14;
       const px = -p.pogoBlastDirY;
       const py = p.pogoBlastDirX;
+      const mainCol = p.pogoWasSuper ? 0xfff2b2 : 0xff9a3c;
       this.fxGfx
         .moveTo(bx + px * 11, by + py * 11)
         .lineTo(p.x + p.pogoBlastDirX * 26, p.y + p.pogoBlastDirY * 26)
         .lineTo(bx - px * 11, by - py * 11)
-        .stroke({ width: 2, color: 0xffd666, alpha: ratio });
-      this.fxGfx.circle(bx, by, 7 + (1 - ratio) * 10).stroke({ width: 1.5, color: 0xfff2b2, alpha: ratio });
+        .stroke({ width: p.pogoWasSuper ? 2.5 : 2, color: mainCol, alpha: ratio });
+      this.fxGfx.circle(bx, by, 7 + (1 - ratio) * 12).stroke({ width: 1.5, color: mainCol, alpha: ratio });
+      if (p.pogoWasSuper) {
+        this.fxGfx.circle(bx, by, 13 + (1 - ratio) * 16).stroke({ width: 1.5, color: 0x6cf2ff, alpha: ratio * 0.85 });
+      }
     }
 
-    // Sub-Drill spinning nosecone + bright underground radar ring!
+    // Sub-Drill spinning nosecone + glowing seismic underground burrow halo!
     if (p.drillActive || p.drillSpinning) {
-      const dx = p.drillActive ? p.drillDirX : p.facing;
-      const dy = p.drillActive ? p.drillDirY : 0;
+      const dx = p.drillDirX || p.facing;
+      const dy = p.drillDirY || 0;
       const px = -dy;
       const py = dx;
       const tipX = p.x + dx * 21;
@@ -450,32 +475,40 @@ export class PlayerRenderer {
       const baseY = p.y + dy * 7;
       this.fxGfx
         .poly([baseX + px * 8, baseY + py * 8, tipX, tipY, baseX - px * 8, baseY - py * 8])
-        .fill({ color: 0xffd666, alpha: 0.78 });
+        .fill({ color: 0xffd666, alpha: 0.85 });
       this.fxGfx
         .poly([baseX + px * 8, baseY + py * 8, tipX, tipY, baseX - px * 8, baseY - py * 8])
         .stroke({ width: 1, color: 0xffffff, alpha: 0.95 });
       if (p.drillActive) {
-        this.fxGfx.circle(p.x, p.y, 17 + Math.sin(timeSec * 24) * 2).stroke({ width: 2, color: 0x6cf2ff, alpha: 0.9 });
+        const pulseR = 15 + Math.sin(timeSec * 28) * 2.5;
+        this.fxGfx.circle(p.x, p.y, pulseR).stroke({ width: 2, color: 0x6cf2ff, alpha: 0.95 });
+        this.fxGfx.circle(p.x, p.y, pulseR - 4).stroke({ width: 1, color: 0xffd666, alpha: 0.7 });
+        if (p.ticks % 2 === 0) {
+          this.spawnBurst(p.x - dx * 6, p.y - dy * 6, 1, 0xe8ac3e, 1.4, 0.2);
+        }
       }
     }
 
-    // Ion Thruster glowing jet exhaust plume
+    // Ion Thruster glowing jet exhaust plume (shifts cyan -> amber -> coral-white near Overburn!)
     if (p.thrusterActive) {
       const ex = -p.thrusterDirX;
       const ey = -p.thrusterDirY;
       const px = -ey;
       const py = ex;
-      const flick = 18 + Math.sin(timeSec * 45) * 5;
+      const fuelRatio = p.thrusterFuel / PHYSICS.thrusterMaxFuel;
+      const outerCol = fuelRatio < 0.18 ? 0xff5a52 : fuelRatio < 0.42 ? 0xff9a3c : 0x6cf2ff;
+      const coreCol = fuelRatio < 0.18 ? 0xffffff : 0xfff2b2;
+      const flick = 18 + Math.sin(timeSec * 48) * 5;
       this.fxGfx
         .poly([
           p.x + px * 5 + ex * 6,
           p.y + py * 5 + ey * 6,
-          p.x + ex * (flick + 8),
-          p.y + ey * (flick + 8),
+          p.x + ex * (flick + 9),
+          p.y + ey * (flick + 9),
           p.x - px * 5 + ex * 6,
           p.y - py * 5 + ey * 6,
         ])
-        .fill({ color: 0x6cf2ff, alpha: 0.85 });
+        .fill({ color: outerCol, alpha: 0.88 });
       this.fxGfx
         .poly([
           p.x + px * 3 + ex * 6,
@@ -485,7 +518,7 @@ export class PlayerRenderer {
           p.x - px * 3 + ex * 6,
           p.y - py * 3 + ey * 6,
         ])
-        .fill({ color: 0xfff2b2, alpha: 0.95 });
+        .fill({ color: coreCol, alpha: 0.96 });
     }
 
     // Clean Landing / Slope Catch expanding kinetic spark ring
@@ -505,6 +538,42 @@ export class PlayerRenderer {
         .lineTo(s.x, s.y)
         .stroke({ width: 2, color: col, alpha });
       this.fxGfx.rect(Math.round(s.x - 1), Math.round(s.y - 1), 3, 3).fill({ color: 0xffffff, alpha });
+    }
+
+    // Subtle Near-Player Diegetic Resource Micro-Gauge (auto-hides when 100% full & idle!)
+    const auxSt = getActiveAuxStatus(p);
+    const showMicro =
+      auxSt.overheated ||
+      auxSt.active ||
+      auxSt.ratio < 0.99 ||
+      (auxSt.maxCharges !== undefined && (auxSt.charges ?? 0) < auxSt.maxCharges) ||
+      (auxSt.cooldownRatio ?? 0) > 0.02;
+    if (showMicro) {
+      const gx = Math.round(p.x - 9);
+      const gy = Math.round(p.y + (p.gravDir === 1 ? 20 : -23));
+      const hotFlash = (p.ticks >> 2) % 2 === 0;
+      const barCol = auxSt.overheated
+        ? hotFlash
+          ? 0xff5a52
+          : 0xff9a3c
+        : (auxSt.secondaryRatio ?? 0) >= PHYSICS.glideSwoopSnapThreshold
+          ? 0xffd666
+          : auxSt.ratio > 0.25
+            ? 0x6cf2ff
+            : 0xff9a3c;
+      this.fxGfx.rect(gx, gy, 18, 3).fill({ color: 0x080d1b, alpha: 0.86 });
+      const w = Math.max(0, Math.round(16 * Math.max(0, Math.min(1, auxSt.ratio))));
+      if (w > 0) {
+        this.fxGfx.rect(gx + 1, gy + 1, w, 1).fill(barCol);
+      }
+      if (auxSt.maxCharges && auxSt.maxCharges > 0) {
+        const ready = auxSt.charges ?? 0;
+        for (let c = 0; c < auxSt.maxCharges; c++) {
+          const px = gx + 1 + c * 5;
+          const py = gy - 3;
+          this.fxGfx.rect(px, py, 4, 2).fill(c < ready ? 0xfff2b2 : 0x1d2b4c);
+        }
+      }
     }
 
     for (let i = this.particles.length - 1; i >= 0; i--) {

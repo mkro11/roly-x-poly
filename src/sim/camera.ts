@@ -8,6 +8,7 @@ export interface CameraState {
   focalX: number; // center world X
   focalY: number; // center world Y
   lookahead: number;
+  zoom: number;
 }
 
 export function createCamera(p: PlayerState, world: GymWorld): CameraState {
@@ -17,6 +18,7 @@ export function createCamera(p: PlayerState, world: GymWorld): CameraState {
     focalX: p.x,
     focalY: p.y - CAMERA.baseOffsetY,
     lookahead: 0,
+    zoom: CAMERA.zoomBase,
   };
   snapCamera(cam, p, world);
   return cam;
@@ -24,23 +26,32 @@ export function createCamera(p: PlayerState, world: GymWorld): CameraState {
 
 export function snapCamera(cam: CameraState, p: PlayerState, world: GymWorld): void {
   cam.lookahead = 0;
+  cam.zoom = CAMERA.zoomBase;
   cam.focalX = p.x;
   cam.focalY = p.y - CAMERA.baseOffsetY;
-  cam.x = Math.max(world.bounds.minX, Math.min(world.bounds.maxX - NATIVE_W, cam.focalX - NATIVE_W * 0.5));
-  cam.y = Math.max(world.bounds.minY, Math.min(world.bounds.maxY - NATIVE_H, cam.focalY - NATIVE_H * 0.5));
+  const viewW = NATIVE_W / cam.zoom;
+  const viewH = NATIVE_H / cam.zoom;
+  cam.x = Math.max(world.bounds.minX, Math.min(world.bounds.maxX - viewW, cam.focalX - viewW * 0.5));
+  cam.y = Math.max(world.bounds.minY, Math.min(world.bounds.maxY - viewH, cam.focalY - viewH * 0.5));
 }
 
 /**
- * Sonic Mania focal camera box:
- * - 16px horizontal deadzone + smooth high-speed lookahead (+48px)
+ * Sonic Mania focal camera box + subtle dynamic zoom-out:
+ * - Slight 0.88x baseline zoom-out for wider map visibility, easing smoothly to 0.78x at Tier 3/4 Hyper-Speed
+ * - 16px horizontal deadzone + smooth high-speed lookahead (+48..74px)
  * - ±32px vertical deadzone tightening smoothly toward 0 when moving fast on ground
- * - max 16px/f pan speed (instant snap only on respawn)
+ * - max 22px/f pan speed (instant snap only on respawn)
  */
 export function updateCamera(cam: CameraState, p: PlayerState, world: GymWorld): void {
+  // Smooth speed-coupled zoom-out (0.88x base -> 0.78x at Hyper-Speed)
+  const absSpeed = Math.hypot(p.vx, p.vy);
+  const speedT = Math.max(0, Math.min(1, (absSpeed - 6.0) / 8.0));
+  const targetZoom = CAMERA.zoomBase - (CAMERA.zoomBase - CAMERA.zoomHyper) * speedT;
+  cam.zoom += (targetZoom - cam.zoom) * CAMERA.zoomLerp;
+
   // Dynamic horizontal lookahead: widens smoothly from 48px (Overdrive) to 74px (Hyper-Speed)!
   let targetLook = 0;
   const speedX = p.vx;
-  const absSpeed = Math.hypot(p.vx, p.vy);
   const maxLook = absSpeed >= 9.5 ? CAMERA.lookaheadHyperMax : CAMERA.lookaheadBaseMax;
   if (Math.abs(speedX) > CAMERA.lookaheadThreshold) {
     targetLook =
@@ -75,7 +86,9 @@ export function updateCamera(cam: CameraState, p: PlayerState, world: GymWorld):
     cam.focalY += Math.max(-CAMERA.maxSpeed, dy + vDead);
   }
 
-  // Clamp camera smoothly inside gym world bounds
-  cam.x = Math.max(world.bounds.minX, Math.min(world.bounds.maxX - NATIVE_W, cam.focalX - NATIVE_W * 0.5));
-  cam.y = Math.max(world.bounds.minY, Math.min(world.bounds.maxY - NATIVE_H, cam.focalY - NATIVE_H * 0.5));
+  // Clamp camera smoothly inside gym world bounds using zoomed viewport dimensions
+  const viewW = NATIVE_W / cam.zoom;
+  const viewH = NATIVE_H / cam.zoom;
+  cam.x = Math.max(world.bounds.minX, Math.min(world.bounds.maxX - viewW, cam.focalX - viewW * 0.5));
+  cam.y = Math.max(world.bounds.minY, Math.min(world.bounds.maxY - viewH, cam.focalY - viewH * 0.5));
 }

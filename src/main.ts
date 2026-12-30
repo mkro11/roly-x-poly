@@ -50,6 +50,7 @@ interface RolyDebugAPI {
     ticks: number;
     camX: number;
     camY: number;
+    camZoom: number;
     activeChainId: string | null;
     normalY: number;
   };
@@ -161,6 +162,7 @@ async function boot(): Promise<void> {
       ticks: player.ticks,
       camX: Number(camera.x.toFixed(1)),
       camY: Number(camera.y.toFixed(1)),
+      camZoom: Number(camera.zoom.toFixed(3)),
       activeChainId: player.activeChainId,
       normalY: Number(player.normalY.toFixed(3)),
     }),
@@ -180,7 +182,7 @@ async function boot(): Promise<void> {
     elapsedSec += dt;
 
     while (accumulator >= FIXED_DT) {
-      const snap = input.consumeTick(camera.x, camera.y);
+      const snap = input.consumeTick(camera.x, camera.y, camera.zoom);
       lastSnap = snap;
       if (snap.mutePressed) sfx.toggleMute();
       if (snap.debugTogglePressed) hud.toggleDebug();

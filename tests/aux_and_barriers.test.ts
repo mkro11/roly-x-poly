@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { PHYSICS } from "../src/constants";
-import { createEmptyInput, type InputSnapshot } from "../src/input";
+import { CAMERA, PHYSICS } from "../src/constants";
+import { createEmptyInput, type AuxSlot, type InputSnapshot } from "../src/input";
+import { getAuxResourceStatus } from "../src/sim/auxMobility";
+import { createCamera, updateCamera } from "../src/sim/camera";
 import { createPlayer, snapPlayerToGround, stepPlayer, type PlayerState } from "../src/sim/player";
 import { isPointInsideSolidTerrain } from "../src/world/geometry";
 import { buildGymWorld } from "../src/world/gymMap";
@@ -472,5 +474,155 @@ describe("All 8 Base Mobility Items, Destructible Barriers, Shrapnel & Cross-Kit
     expect(comboEv).toContain("zero_g_start");
     expect(pCombo.zeroGActive).toBe(true);
     expect(pCombo.vx).toBeGreaterThanOrEqual(12.5);
+  });
+
+  it("[FIX 6] Chitin Drill: no breach re-entry jitter, no catwalk/open-air noclip, safe eject on slot swap, and Overheat lockout", () => {
+    const world = buildGymWorld();
+
+    // 1. Holding LMB on a thin ONE_WAY catwalk aiming down must NEVER enter drillActive or teleport into empty air!
+    const pCat = createPlayer(3480, 310);
+    pCat.grounded = true;
+    pCat.activeChainId = "catwalk_tier_1";
+    pCat.activeSegIdx = 0;
+    pCat.activeSegS = 100;
+    pCat.y = 310 - 15;
+    pCat.normalX = 0;
+    pCat.normalY = -1;
+    pCat.activeAux = 6;
+    runFrames(pCat, world, 12, () => ({
+      hasMouse: true,
+      mouseWorldX: pCat.x,
+      mouseWorldY: pCat.y + 80,
+      auxHeld: true,
+    }));
+    expect(pCat.drillActive).toBe(false);
+
+    // 2. Holding LMB continuously through an Apex Breach must trigger breach cooldown and NOT re-enter immediately!
+    const pBreach = createPlayer();
+    snapPlayerToGround(pBreach, world);
+    pBreach.activeAux = 6;
+    let enters = 0;
+    let breaches = 0;
+    runFrames(pBreach, world, 36, (i) => {
+      if (pBreach.lastEvents.some((e) => e.type === "drill_enter")) enters++;
+      if (pBreach.lastEvents.some((e) => e.type === "drill_breach")) breaches++;
+      const aimUp = i >= 8;
+      return {
+        hasMouse: true,
+        mouseWorldX: pBreach.x + 80,
+        mouseWorldY: aimUp ? pBreach.y - 100 : pBreach.y + 80,
+        auxPressed: i === 0,
+        auxHeld: true, // Keep holding LMB straight through breach!
+      };
+    });
+    expect(enters).toBe(1);
+    expect(breaches).toBe(1);
+    expect(pBreach.drillActive).toBe(false);
+    expect(isPointInsideSolidTerrain(pBreach.x, pBreach.y, world)).toBe(false);
+
+    // 3. Swapping Aux slot mid-burrow safely ejects out of solid rock!
+    const pSwap = createPlayer();
+    snapPlayerToGround(pSwap, world);
+    pSwap.activeAux = 6;
+    runFrames(pSwap, world, 8, (i) => ({
+      hasMouse: true,
+      mouseWorldX: pSwap.x + 20,
+      mouseWorldY: pSwap.y + 100,
+      auxPressed: i === 0,
+      auxHeld: true,
+    }));
+    expect(pSwap.drillActive).toBe(true);
+    runFrames(pSwap, world, 2, (i) => ({ selectAux: i === 0 ? 1 : null }));
+    expect(pSwap.drillActive).toBe(false);
+    expect(isPointInsideSolidTerrain(pSwap.x, pSwap.y, world)).toBe(false);
+  });
+
+  it("[FIX 7] Ion Thruster: single Overburn Pop + Overheat lockout (zero infinite spam) & smooth ground liftoff/skim", () => {
+    const world = buildGymWorld();
+
+    // 1. Holding LMB far past empty tank fires thruster_overburn EXACTLY ONCE and locks in Overheat!
+    const p = createPlayer();
+    snapPlayerToGround(p, world);
+    p.activeAux = 7;
+    const evs = runFrames(p, world, PHYSICS.thrusterMaxFuel + 40, () => ({
+      hasMouse: true,
+      mouseWorldX: p.x + 40,
+      mouseWorldY: p.y - 100,
+      auxHeld: true,
+    }));
+    const overburnCount = evs.filter((e) => e === "thruster_overburn").length;
+    expect(overburnCount).toBe(1);
+    expect(evs).toContain("aux_overheat");
+    expect(p.thrusterOverheatTimer).toBeGreaterThan(0);
+    expect(p.thrusterActive).toBe(false);
+
+    // 2. Shallow upward takeoff (-0.30 uy) lifts cleanly off ground without 60Hz re-sticking!
+    const pLift = createPlayer();
+    snapPlayerToGround(pLift, world);
+    pLift.activeAux = 7;
+    let groundedAfterLift = 0;
+    runFrames(pLift, world, 15, (i) => {
+      if (i >= 2 && pLift.grounded) groundedAfterLift++;
+      return {
+        hasMouse: true,
+        mouseWorldX: pLift.x + 95,
+        mouseWorldY: pLift.y - 32, // shallow upward angle (~-0.32 uy)
+        auxHeld: true,
+      };
+    });
+    expect(groundedAfterLift).toBe(0);
+    expect(pLift.grounded).toBe(false);
+    expect(pLift.y).toBeLessThan(225);
+
+    // 3. Horizontal ground jet-skim accelerates smoothly along floor without vertical bounce
+    const pSkim = createPlayer();
+    snapPlayerToGround(pSkim, world);
+    pSkim.activeAux = 7;
+    runFrames(pSkim, world, 18, () => ({
+      hasMouse: true,
+      mouseWorldX: pSkim.x + 120,
+      mouseWorldY: pSkim.y,
+      auxHeld: true,
+    }));
+    expect(pSkim.grounded).toBe(true);
+    expect(pSkim.groundSpeed).toBeGreaterThan(5.0);
+  });
+
+  it("[FIX 4 + RESOURCES + ZOOM] Phase-Blink never shows MACH animation, all Aux resources track cleanly, and camera zooms out smoothly", () => {
+    const world = buildGymWorld();
+    const p = createPlayer(200, 160);
+    p.grounded = false;
+    p.x = 200;
+    p.y = 160;
+    p.activeAux = 4;
+
+    let sawMachDuringBlink = false;
+    runFrames(p, world, 8, (i) => {
+      if (p.blinkActive && p.animState === "MACH") sawMachDuringBlink = true;
+      return {
+        hasMouse: true,
+        mouseWorldX: p.x + 120,
+        mouseWorldY: p.y,
+        auxPressed: i === 0,
+      };
+    });
+    expect(sawMachDuringBlink).toBe(false);
+    expect(p.blinkCharges).toBe(PHYSICS.blinkMaxCharges - 1);
+
+    // Every Aux slot (1..8) reports a clean, finite resource status
+    for (let s = 1; s <= 8; s++) {
+      const st = getAuxResourceStatus(p, s as AuxSlot);
+      expect(st.ratio).toBeGreaterThanOrEqual(0);
+      expect(st.ratio).toBeLessThanOrEqual(1);
+    }
+
+    // Camera starts slightly zoomed out (0.88x) and smoothly zooms out further toward 0.78x at Hyper-Speed
+    const cam = createCamera(p, world);
+    expect(cam.zoom).toBeCloseTo(CAMERA.zoomBase, 3);
+    p.vx = 14.0;
+    p.vy = 0;
+    for (let i = 0; i < 45; i++) updateCamera(cam, p, world);
+    expect(cam.zoom).toBeLessThan(CAMERA.zoomBase - 0.05);
+    expect(cam.zoom).toBeGreaterThanOrEqual(CAMERA.zoomHyper - 0.005);
   });
 });

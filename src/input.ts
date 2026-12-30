@@ -277,7 +277,7 @@ export class InputManager {
     return false;
   }
 
-  consumeTick(camX = 0, camY = 0): InputSnapshot {
+  consumeTick(camX = 0, camY = 0, camZoom = 1): InputSnapshot {
     const jumpCodes = ["Space", "KeyZ"];
     const downCodes = ["ArrowDown", "KeyS"];
     const kbAuxCodes = ["KeyE", "KeyX", "ShiftLeft", "ShiftRight", "KeyK"];
@@ -289,6 +289,7 @@ export class InputManager {
       (this.anyEdge(this.releasedEdge, kbAuxCodes) && !this.mouseLeftHeld);
 
     const upHeld = this.anyHeld(["ArrowUp", "KeyW"]);
+    const invZoom = camZoom > 0.05 ? 1 / camZoom : 1;
 
     const snap: InputSnapshot = {
       left: this.anyHeld(["ArrowLeft", "KeyA"]),
@@ -315,8 +316,8 @@ export class InputManager {
       hasMouse: this.hasMouse,
       mouseScreenX: this.mouseScreenX,
       mouseScreenY: this.mouseScreenY,
-      mouseWorldX: camX + this.mouseScreenX,
-      mouseWorldY: camY + this.mouseScreenY,
+      mouseWorldX: camX + this.mouseScreenX * invZoom,
+      mouseWorldY: camY + this.mouseScreenY * invZoom,
     };
 
     this.pressedEdge.clear();

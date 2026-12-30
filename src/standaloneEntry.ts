@@ -1,7 +1,7 @@
 import { SynthSfx } from "./audio/sfx";
 import { FIXED_DT, NATIVE_H, NATIVE_W, PHYSICS } from "./constants";
 import { InputManager, type AuxSlot, type InputSnapshot } from "./input";
-import { getActiveAuxGauge, getAuxName } from "./sim/auxMobility";
+import { getActiveAuxStatus, getAuxName, getAuxResourceStatus } from "./sim/auxMobility";
 import { createCamera, snapCamera, updateCamera, type CameraState } from "./sim/camera";
 import {
   createPlayer,
@@ -66,6 +66,7 @@ interface RolyDebugAPI {
     ticks: number;
     camX: number;
     camY: number;
+    camZoom: number;
     activeChainId: string | null;
     normalY: number;
   };
@@ -179,13 +180,13 @@ function strokeLine(ctx: CanvasRenderingContext2D, x0: number, y0: number, x1: n
 }
 
 function renderWorldStatic(ctx: CanvasRenderingContext2D, world: GymWorld, cam: CameraState): void {
-  const cx = -Math.round(cam.x);
-  const cy = -Math.round(cam.y);
+  const viewW = NATIVE_W / cam.zoom;
   ctx.save();
-  ctx.translate(cx, cy);
+  ctx.scale(cam.zoom, cam.zoom);
+  ctx.translate(-cam.x, -cam.y);
 
   for (const blk of world.visualBlocks) {
-    if (blk.x + blk.w < cam.x - 32 || blk.x > cam.x + NATIVE_W + 32) continue;
+    if (blk.x + blk.w < cam.x - 32 || blk.x > cam.x + viewW + 32) continue;
     ctx.fillStyle = "#1b2640";
     ctx.fillRect(blk.x, blk.y, blk.w, blk.h);
     ctx.strokeStyle = "#25355a";
@@ -202,7 +203,7 @@ function renderWorldStatic(ctx: CanvasRenderingContext2D, world: GymWorld, cam: 
     ctx.stroke();
   }
 
-  if (5680 <= cam.x + NATIVE_W + 32 && 6100 >= cam.x - 32) {
+  if (5680 <= cam.x + viewW + 32 && 6100 >= cam.x - 32) {
     ctx.fillStyle = "#1b2640";
     ctx.fillRect(5680, 380, 420, 140);
     ctx.strokeStyle = "#25355a";
@@ -221,7 +222,7 @@ function renderWorldStatic(ctx: CanvasRenderingContext2D, world: GymWorld, cam: 
 
   for (const ch of world.chains) {
     if (ch.kind !== "SOLID" || ch.style === "SHAFT" || ch.fillBottomY === undefined) continue;
-    if (ch.bounds.maxX < cam.x - 32 || ch.bounds.minX > cam.x + NATIVE_W + 32) continue;
+    if (ch.bounds.maxX < cam.x - 32 || ch.bounds.minX > cam.x + viewW + 32) continue;
 
     ctx.fillStyle = "#1b2640";
     ctx.beginPath();
@@ -266,7 +267,7 @@ function renderWorldStatic(ctx: CanvasRenderingContext2D, world: GymWorld, cam: 
   }
 
   for (const cw of world.catwalkVisuals) {
-    if (cw.x + cw.w < cam.x - 16 || cw.x > cam.x + NATIVE_W + 16) continue;
+    if (cw.x + cw.w < cam.x - 16 || cw.x > cam.x + viewW + 16) continue;
     ctx.fillStyle = "#202e4e";
     ctx.fillRect(cw.x, cw.y, cw.w, cw.h);
 
@@ -287,7 +288,7 @@ function renderWorldStatic(ctx: CanvasRenderingContext2D, world: GymWorld, cam: 
 
   for (const ch of world.chains) {
     if (ch.kind === "CEILING") continue;
-    if (ch.bounds.maxX < cam.x - 32 || ch.bounds.minX > cam.x + NATIVE_W + 32) continue;
+    if (ch.bounds.maxX < cam.x - 32 || ch.bounds.minX > cam.x + viewW + 32) continue;
 
     if (ch.id === "left_boundary") {
       strokeLine(ctx, ch.points[0].x, ch.points[0].y, ch.points[1].x, ch.points[1].y, "#25355a", 2);
@@ -332,7 +333,7 @@ function renderWorldStatic(ctx: CanvasRenderingContext2D, world: GymWorld, cam: 
   ctx.font = "bold 8px monospace";
   ctx.textBaseline = "top";
   for (const sign of world.zoneSigns) {
-    if (sign.x + 120 < cam.x || sign.x > cam.x + NATIVE_W + 20) continue;
+    if (sign.x + 120 < cam.x || sign.x > cam.x + viewW + 20) continue;
     ctx.fillText(sign.label, Math.round(sign.x), Math.round(sign.y));
   }
   ctx.globalAlpha = 0.4;
@@ -618,6 +619,9 @@ async function boot(): Promise<void> {
         case "thruster_overburn":
           spawnBurst(ev.x, ev.y, 14, "#ff6b3d", 3.4, 0);
           break;
+        case "aux_overheat":
+          spawnBurst(ev.x, ev.y, 10, "#ff5a52", 2.2, 0.5);
+          break;
         case "barrier_phase":
           spawnBurst(ev.x, ev.y, 7, "#c48cff", 2.0, 0);
           break;
@@ -677,14 +681,15 @@ async function boot(): Promise<void> {
     scaleX: number,
     rotation: number,
     alpha: number,
-    tint?: string
+    tint?: string,
+    scaleY = 1
   ) => {
     const f = frames[frameKey]?.frame;
     if (!f) return;
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(rotation);
-    ctx.scale(scaleX, 1);
+    ctx.scale(scaleX, scaleY);
     ctx.globalAlpha = alpha;
     if (tint) {
       tintCtx.clearRect(0, 0, f.w, f.h);
@@ -731,38 +736,74 @@ async function boot(): Promise<void> {
     ctx.restore();
 
     const maxSlots = player.speciesMode === "ROLY" ? 7 : 8;
+    const flashHot = (player.ticks >> 2) % 2 === 0;
     ctx.font = "bold 6px monospace";
     ctx.textAlign = "left";
     ctx.textBaseline = "top";
     for (let i = 0; i < maxSlots; i++) {
       const s = (i + 1) as AuxSlot;
       const active = player.activeAux === s;
+      const st = getAuxResourceStatus(player, s);
       const sx = 8 + i * 19;
-      const sy = NATIVE_H - 24;
+      const sy = NATIVE_H - 25;
       ctx.fillStyle = "#6ba6f2";
-      ctx.fillText(`${i + 1}`, 14 + i * 19, NATIVE_H - 33);
+      ctx.fillText(`${i + 1}`, 14 + i * 19, NATIVE_H - 34);
 
       ctx.save();
-      ctx.globalAlpha = active ? 0.92 : 0.72;
-      ctx.fillStyle = active ? "#1a2d54" : "#0b1021";
+      ctx.globalAlpha = active ? 0.94 : 0.76;
+      ctx.fillStyle = st.overheated ? "#38151d" : active ? "#1a2d54" : "#0b1021";
       ctx.fillRect(sx, sy, 16, 16);
       ctx.globalAlpha = 1;
-      ctx.strokeStyle = active ? "#6cf2ff" : "#2a3f6e";
-      ctx.lineWidth = active ? 1.5 : 1;
-      ctx.strokeRect(sx, sy, 16, 16);
       ctx.restore();
       drawAuxIcon(ctx, s, sx + 8, sy + 7, active);
 
-      if (active) {
-        const gauge = getActiveAuxGauge(player);
-        if (gauge !== null) {
-          const clamped = Math.max(0, Math.min(1, gauge));
-          ctx.fillStyle = "rgba(8, 13, 27, 0.9)";
-          ctx.fillRect(sx + 1, sy + 13, 14, 2);
-          if (clamped > 0.02) {
-            ctx.fillStyle = clamped > 0.3 ? "#6cf2ff" : "#ff9a3c";
-            ctx.fillRect(sx + 1, sy + 13, Math.round(14 * clamped), 2);
-          }
+      const cd = Math.max(0, Math.min(1, st.cooldownRatio ?? 0));
+      if (cd > 0.02) {
+        const h = Math.max(1, Math.round(14 * cd));
+        ctx.save();
+        ctx.globalAlpha = st.overheated ? 0.42 : 0.56;
+        ctx.fillStyle = st.overheated ? "#ff453a" : "#060914";
+        ctx.fillRect(sx + 1, sy + 15 - h, 14, h);
+        ctx.restore();
+      }
+
+      ctx.save();
+      ctx.strokeStyle = st.overheated ? (flashHot ? "#ff5a52" : "#ff9a3c") : active ? "#6cf2ff" : "#2a3f6e";
+      ctx.lineWidth = active ? 1.5 : 1;
+      ctx.strokeRect(sx, sy, 16, 16);
+      ctx.restore();
+
+      if (st.maxCharges && st.maxCharges > 0) {
+        const ready = st.charges ?? 0;
+        for (let c = 0; c < st.maxCharges; c++) {
+          ctx.fillStyle = c < ready ? (active ? "#fff2b2" : "#6cf2ff") : "#1b2847";
+          ctx.fillRect(sx + 2 + c * 4, sy + 2, 3, 2);
+        }
+      }
+
+      const isDepleted =
+        st.overheated ||
+        st.active ||
+        st.ratio < 0.99 ||
+        (st.maxCharges !== undefined && (st.charges ?? 0) < st.maxCharges);
+      if (active || isDepleted) {
+        const barY = sy + 18;
+        const clamped = Math.max(0, Math.min(1, st.ratio));
+        ctx.fillStyle = "rgba(8, 13, 27, 0.92)";
+        ctx.fillRect(sx, barY, 16, 3);
+        if (clamped > 0.02) {
+          ctx.fillStyle = st.overheated
+            ? flashHot
+              ? "#ff5a52"
+              : "#ff9a3c"
+            : (st.secondaryRatio ?? 0) >= PHYSICS.glideSwoopSnapThreshold
+              ? "#ffd666"
+              : st.kind === "CHARGES" && (st.charges ?? 0) === 0
+                ? "#ff9a3c"
+                : clamped > 0.28
+                  ? "#6cf2ff"
+                  : "#ff9a3c";
+          ctx.fillRect(sx + 1, barY + 1, Math.max(1, Math.round(14 * clamped)), 1);
         }
       }
     }
@@ -796,10 +837,15 @@ async function boot(): Promise<void> {
     if (debugVisible) {
       const spd = Math.hypot(player.vx, player.vy);
       const tier = spd >= PHYSICS.hyperSpeedThreshold ? "HYPER" : spd >= PHYSICS.overdriveThreshold ? "MACH" : "BASE";
+      const st = getActiveAuxStatus(player);
+      const resStr = st.overheated
+        ? "HEAT"
+        : st.maxCharges !== undefined
+          ? `${st.charges}/${st.maxCharges}`
+          : `${Math.round(st.ratio * 100)}%`;
       const txt =
         `${player.speciesMode}(${player.rollMode}) +${player.speedUpgradeStacks} | ${tier} ${spd.toFixed(2)} | ` +
-        `[${player.activeAux}] ${getAuxName(player.activeAux)} | ${player.animState} | L${player.loopLayer} G${player.gravDir}` +
-        (player.zeroGActive ? " [0G]" : player.drillActive ? " [DRILL]" : player.blinkActive ? " [BLINK]" : player.thrusterActive ? " [ION]" : "");
+        `[${player.activeAux}] ${getAuxName(player.activeAux)} (${resStr}) | ${player.animState} | L${player.loopLayer} G${player.gravDir}`;
       ctx.fillStyle = "#c4ffff";
       ctx.font = "7px monospace";
       ctx.textAlign = "left";
@@ -848,6 +894,7 @@ async function boot(): Promise<void> {
       ticks: player.ticks,
       camX: Number(camera.x.toFixed(1)),
       camY: Number(camera.y.toFixed(1)),
+      camZoom: Number(camera.zoom.toFixed(3)),
       activeChainId: player.activeChainId,
       normalY: Number(player.normalY.toFixed(3)),
     }),
@@ -877,7 +924,7 @@ async function boot(): Promise<void> {
     elapsedSec += dt;
 
     while (accumulator >= FIXED_DT) {
-      const snap = input.consumeTick(camera.x, camera.y);
+      const snap = input.consumeTick(camera.x, camera.y, camera.zoom);
       lastSnap = snap;
       if (snap.mutePressed) sfx.toggleMute();
       if (snap.debugTogglePressed) debugVisible = !debugVisible;
@@ -936,7 +983,7 @@ async function boot(): Promise<void> {
 
       const totalSpd = Math.hypot(player.vx, player.vy);
       const isHyperTick = totalSpd >= PHYSICS.hyperSpeedThreshold;
-      if (totalSpd >= 6.4 && player.ticks % 2 === 0) {
+      if ((totalSpd >= 6.4 || player.blinkActive) && (player.blinkActive || player.ticks % 2 === 0)) {
         const isGrounded = player.grounded;
         const ax = 32 / 64;
         const ay = isGrounded ? 46 / 48 : 31 / 48;
@@ -950,13 +997,15 @@ async function boot(): Promise<void> {
           anchorY: ay,
           scaleX: player.wallSliding ? player.facing : player.gravDir === -1 ? -player.facing : player.facing,
           rotation: player.spriteAngle,
-          tint: isHyperTick
-            ? "#c4ffff"
-            : player.glideActive
-              ? "#6cf2ff"
-              : player.gravDir === -1
-                ? "#b678ff"
-                : "#4780da",
+          tint: player.blinkActive
+            ? "#c48cff"
+            : isHyperTick
+              ? "#c4ffff"
+              : player.glideActive
+                ? "#6cf2ff"
+                : player.gravDir === -1 || player.zeroGActive
+                  ? "#b678ff"
+                  : "#4780da",
           life: isHyperTick ? 12 : 10,
           maxLife: isHyperTick ? 12 : 10,
         });
@@ -1016,13 +1065,15 @@ async function boot(): Promise<void> {
 
     renderWorldStatic(ctx, world, camera);
 
+    const viewW = NATIVE_W / camera.zoom;
     ctx.save();
-    ctx.translate(-Math.round(camera.x), -Math.round(camera.y));
+    ctx.scale(camera.zoom, camera.zoom);
+    ctx.translate(-camera.x, -camera.y);
 
     // 1. Floor & Ceiling Speed Boost Pads
     for (const pad of world.boostPads) {
       const halfW = pad.width * 0.5;
-      if (pad.x + halfW < camera.x - 16 || pad.x - halfW > camera.x + NATIVE_W + 16) continue;
+      if (pad.x + halfW < camera.x - 16 || pad.x - halfW > camera.x + viewW + 16) continue;
       const py = pad.onCeiling ? pad.y + 3 : pad.y - 3;
       const triggered = (player.toyCooldowns[pad.id] ?? 0) > 0;
       ctx.save();
@@ -1052,7 +1103,7 @@ async function boot(): Promise<void> {
 
     // 2. Kinetic Springs (Vertical & 45-deg Diagonal)
     for (const sp of world.springs) {
-      if (sp.x + 24 < camera.x || sp.x - 24 > camera.x + NATIVE_W) continue;
+      if (sp.x + 24 < camera.x || sp.x - 24 > camera.x + viewW) continue;
       const cd = player.toyCooldowns[sp.id] ?? 0;
       const ext = cd > 0 ? 5 * (cd / 14) : 0;
       const dx = sp.dirX;
@@ -1076,7 +1127,7 @@ async function boot(): Promise<void> {
 
     // 3. Mouse-Aimed Directional Launch Rings
     for (const lr of world.launchRings) {
-      if (lr.x + 36 < camera.x || lr.x - 36 > camera.x + NATIVE_W) continue;
+      if (lr.x + 36 < camera.x || lr.x - 36 > camera.x + viewW) continue;
       const cd = player.toyCooldowns[lr.id] ?? 0;
       const near = Math.hypot(player.x - lr.x, player.y - lr.y) <= 240;
       let aimX = lr.defaultDirX;
@@ -1132,7 +1183,7 @@ async function boot(): Promise<void> {
 
     // 4. Destructible Environmental Barriers (Crystal & Chitin bulkheads + regen outline)
     for (const b of world.barriers) {
-      if (b.x + b.w < camera.x - 16 || b.x > camera.x + NATIVE_W + 16) continue;
+      if (b.x + b.w < camera.x - 16 || b.x > camera.x + viewW + 16) continue;
       const brokenCd = player.brokenBarriers[b.id] ?? 0;
       const isCrystal = b.kind === "CRYSTAL";
       if (brokenCd > 0) {
@@ -1177,7 +1228,7 @@ async function boot(): Promise<void> {
     // 5. Interactive Slipstream Hoops (Section 08)
     for (let i = 0; i < world.guideRings.length; i++) {
       const gr = world.guideRings[i];
-      if (gr.x + 20 < camera.x || gr.x - 20 > camera.x + NATIVE_W) continue;
+      if (gr.x + 20 < camera.x || gr.x - 20 > camera.x + viewW) continue;
       const cd = player.toyCooldowns[gr.id] ?? 0;
       const pulse = cd > 0 ? 1.0 : 0.52 + 0.2 * Math.sin(elapsedSec * 3.2 + i * 0.9);
       const rx = cd > 0 ? 9 : 7;
@@ -1199,7 +1250,7 @@ async function boot(): Promise<void> {
     }
 
     for (const a of world.grappleAnchors) {
-      if (a.x + 24 < camera.x || a.x - 24 > camera.x + NATIVE_W) continue;
+      if (a.x + 24 < camera.x || a.x - 24 > camera.x + viewW) continue;
       const isTarget = player.grapplePreview?.kind === "anchor" && player.grapplePreview.anchorId === a.id;
       const isLatched = player.grappleActive && player.grappleTarget?.anchorId === a.id;
       const col = isLatched ? "#ffffff" : isTarget ? "#6cf2ff" : "#26c8f0";
@@ -1339,13 +1390,24 @@ async function boot(): Promise<void> {
       }
     }
 
-    // Phase-Blink warp streak
+    // Phase-Blink warp streak & portal rings
     if (player.blinkActive) {
       ctx.save();
-      ctx.globalAlpha = 0.4;
-      strokeLine(ctx, player.blinkStartX, player.blinkStartY, player.x, player.y, "#b678ff", 6);
-      ctx.globalAlpha = 0.95;
+      ctx.globalAlpha = 0.45;
+      strokeLine(ctx, player.blinkStartX, player.blinkStartY, player.x, player.y, "#b678ff", 7);
+      ctx.globalAlpha = 0.98;
       strokeLine(ctx, player.blinkStartX, player.blinkStartY, player.x, player.y, "#c4ffff", 2);
+      ctx.globalAlpha = 0.7;
+      ctx.strokeStyle = "#c48cff";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(player.blinkStartX, player.blinkStartY, 10, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 0.9;
+      ctx.strokeStyle = "#6cf2ff";
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, 12, 0, Math.PI * 2);
+      ctx.stroke();
       ctx.restore();
     }
 
@@ -1353,7 +1415,22 @@ async function boot(): Promise<void> {
     const curFrame = seq[Math.floor(animCursor)];
     const isGrounded = player.grounded;
     const visualFlip = player.wallSliding ? player.facing : player.gravDir === -1 ? -player.facing : player.facing;
-    const spriteAlpha = player.blinkActive ? 0.55 : player.drillActive ? 0.88 : 1;
+    let drawScaleX = visualFlip;
+    let drawScaleY = 1;
+    let drawRot = player.spriteAngle;
+    let spriteAlpha = player.drillActive ? 0.38 : 1;
+    let spriteTint: string | undefined;
+
+    if (player.blinkActive) {
+      drawScaleX = visualFlip * 1.18;
+      drawScaleY = 0.84;
+      drawRot = Math.atan2(player.blinkDirY, Math.abs(player.blinkDirX)) * 0.45 * visualFlip;
+      spriteAlpha = 0.34;
+      spriteTint = "#d49eff";
+    } else if (player.thrusterActive && !isGrounded) {
+      drawRot = Math.atan2(player.thrusterDirY, Math.max(0.25, Math.abs(player.thrusterDirX))) * 0.42 * visualFlip;
+    }
+
     if (isGrounded) {
       drawFrameSprite(
         curFrame,
@@ -1361,17 +1438,30 @@ async function boot(): Promise<void> {
         Math.round(player.y - player.normalY * PHYSICS.standRadius),
         32 / 64,
         46 / 48,
-        visualFlip,
-        player.spriteAngle,
-        spriteAlpha
+        drawScaleX,
+        drawRot,
+        spriteAlpha,
+        spriteTint,
+        drawScaleY
       );
     } else {
-      drawFrameSprite(curFrame, Math.round(player.x), Math.round(player.y), 32 / 64, 31 / 48, visualFlip, player.spriteAngle, spriteAlpha);
+      drawFrameSprite(
+        curFrame,
+        Math.round(player.x),
+        Math.round(player.y),
+        32 / 64,
+        31 / 48,
+        drawScaleX,
+        drawRot,
+        spriteAlpha,
+        spriteTint,
+        drawScaleY
+      );
     }
 
     // Tier 3 Hyper-Speed Slipstream shockwave arc (>= 9.5 px/f)
     const curSpd = Math.hypot(player.vx, player.vy);
-    if (curSpd >= PHYSICS.hyperSpeedThreshold && !player.drillActive) {
+    if (curSpd >= PHYSICS.hyperSpeedThreshold && !player.drillActive && !player.blinkActive) {
       const ux = player.vx / curSpd;
       const uy = player.vy / curSpd;
       const px = -uy;
@@ -1436,34 +1526,41 @@ async function boot(): Promise<void> {
       ctx.restore();
     }
 
-    // Recoil-Lance / Kinetic Pogo directional blast shockwave
+    // Recoil-Lance / Kinetic Pogo directional blast shockwave (double ring on Super-Pogo!)
     if (player.pogoFlashTimer > 0) {
-      const ratio = player.pogoFlashTimer / 12;
+      const ratio = player.pogoFlashTimer / 14;
       const bx = player.x + player.pogoBlastDirX * 14;
       const by = player.y + player.pogoBlastDirY * 14;
       const px = -player.pogoBlastDirY;
       const py = player.pogoBlastDirX;
+      const mainCol = player.pogoWasSuper ? "#fff2b2" : "#ff9a3c";
       ctx.save();
       ctx.globalAlpha = ratio;
-      ctx.strokeStyle = "#ffd666";
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = mainCol;
+      ctx.lineWidth = player.pogoWasSuper ? 2.5 : 2;
       ctx.beginPath();
       ctx.moveTo(bx + px * 11, by + py * 11);
       ctx.lineTo(player.x + player.pogoBlastDirX * 26, player.y + player.pogoBlastDirY * 26);
       ctx.lineTo(bx - px * 11, by - py * 11);
       ctx.stroke();
-      ctx.strokeStyle = "#fff2b2";
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.arc(bx, by, 7 + (1 - ratio) * 10, 0, Math.PI * 2);
+      ctx.arc(bx, by, 7 + (1 - ratio) * 12, 0, Math.PI * 2);
       ctx.stroke();
+      if (player.pogoWasSuper) {
+        ctx.globalAlpha = ratio * 0.85;
+        ctx.strokeStyle = "#6cf2ff";
+        ctx.beginPath();
+        ctx.arc(bx, by, 13 + (1 - ratio) * 16, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       ctx.restore();
     }
 
-    // Sub-Drill spinning nosecone + bright underground radar ring!
+    // Sub-Drill spinning nosecone + glowing seismic underground burrow halo!
     if (player.drillActive || player.drillSpinning) {
-      const dx = player.drillActive ? player.drillDirX : player.facing;
-      const dy = player.drillActive ? player.drillDirY : 0;
+      const dx = player.drillDirX || player.facing;
+      const dy = player.drillDirY || 0;
       const px = -dy;
       const py = dx;
       const tipX = player.x + dx * 21;
@@ -1471,7 +1568,7 @@ async function boot(): Promise<void> {
       const baseX = player.x + dx * 7;
       const baseY = player.y + dy * 7;
       ctx.save();
-      ctx.globalAlpha = 0.78;
+      ctx.globalAlpha = 0.85;
       ctx.fillStyle = "#ffd666";
       ctx.beginPath();
       ctx.moveTo(baseX + px * 8, baseY + py * 8);
@@ -1484,34 +1581,47 @@ async function boot(): Promise<void> {
       ctx.lineWidth = 1;
       ctx.stroke();
       if (player.drillActive) {
-        ctx.globalAlpha = 0.9;
+        const pulseR = 15 + Math.sin(elapsedSec * 28) * 2.5;
+        ctx.globalAlpha = 0.95;
         ctx.strokeStyle = "#6cf2ff";
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.arc(player.x, player.y, 17 + Math.sin(elapsedSec * 24) * 2, 0, Math.PI * 2);
+        ctx.arc(player.x, player.y, pulseR, 0, Math.PI * 2);
         ctx.stroke();
+        ctx.globalAlpha = 0.7;
+        ctx.strokeStyle = "#ffd666";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(player.x, player.y, pulseR - 4, 0, Math.PI * 2);
+        ctx.stroke();
+        if (player.ticks % 2 === 0) {
+          spawnBurst(player.x - dx * 6, player.y - dy * 6, 1, "#e8ac3e", 1.4, 0.2);
+        }
       }
       ctx.restore();
     }
 
-    // Ion Thruster glowing jet exhaust plume
+    // Ion Thruster glowing jet exhaust plume (shifts cyan -> amber -> coral-white near Overburn!)
     if (player.thrusterActive) {
       const ex = -player.thrusterDirX;
       const ey = -player.thrusterDirY;
       const px = -ey;
       const py = ex;
-      const flick = 18 + Math.sin(elapsedSec * 45) * 5;
+      const fuelRatio = player.thrusterFuel / PHYSICS.thrusterMaxFuel;
+      const outerCol = fuelRatio < 0.18 ? "#ff5a52" : fuelRatio < 0.42 ? "#ff9a3c" : "#6cf2ff";
+      const coreCol = fuelRatio < 0.18 ? "#ffffff" : "#fff2b2";
+      const flick = 18 + Math.sin(elapsedSec * 48) * 5;
       ctx.save();
-      ctx.globalAlpha = 0.85;
-      ctx.fillStyle = "#6cf2ff";
+      ctx.globalAlpha = 0.88;
+      ctx.fillStyle = outerCol;
       ctx.beginPath();
       ctx.moveTo(player.x + px * 5 + ex * 6, player.y + py * 5 + ey * 6);
-      ctx.lineTo(player.x + ex * (flick + 8), player.y + ey * (flick + 8));
+      ctx.lineTo(player.x + ex * (flick + 9), player.y + ey * (flick + 9));
       ctx.lineTo(player.x - px * 5 + ex * 6, player.y - py * 5 + ey * 6);
       ctx.closePath();
       ctx.fill();
-      ctx.globalAlpha = 0.95;
-      ctx.fillStyle = "#fff2b2";
+      ctx.globalAlpha = 0.96;
+      ctx.fillStyle = coreCol;
       ctx.beginPath();
       ctx.moveTo(player.x + px * 3 + ex * 6, player.y + py * 3 + ey * 6);
       ctx.lineTo(player.x + ex * flick, player.y + ey * flick);
@@ -1543,6 +1653,43 @@ async function boot(): Promise<void> {
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(Math.round(s.x - 1), Math.round(s.y - 1), 3, 3);
       ctx.restore();
+    }
+
+    // Subtle Near-Player Diegetic Resource Micro-Gauge (auto-hides when 100% full & idle!)
+    const auxSt = getActiveAuxStatus(player);
+    const showMicro =
+      auxSt.overheated ||
+      auxSt.active ||
+      auxSt.ratio < 0.99 ||
+      (auxSt.maxCharges !== undefined && (auxSt.charges ?? 0) < auxSt.maxCharges) ||
+      (auxSt.cooldownRatio ?? 0) > 0.02;
+    if (showMicro) {
+      const gx = Math.round(player.x - 9);
+      const gy = Math.round(player.y + (player.gravDir === 1 ? 20 : -23));
+      const hotFlash = (player.ticks >> 2) % 2 === 0;
+      const barCol = auxSt.overheated
+        ? hotFlash
+          ? "#ff5a52"
+          : "#ff9a3c"
+        : (auxSt.secondaryRatio ?? 0) >= PHYSICS.glideSwoopSnapThreshold
+          ? "#ffd666"
+          : auxSt.ratio > 0.25
+            ? "#6cf2ff"
+            : "#ff9a3c";
+      ctx.fillStyle = "rgba(8, 13, 27, 0.86)";
+      ctx.fillRect(gx, gy, 18, 3);
+      const w = Math.max(0, Math.round(16 * Math.max(0, Math.min(1, auxSt.ratio))));
+      if (w > 0) {
+        ctx.fillStyle = barCol;
+        ctx.fillRect(gx + 1, gy + 1, w, 1);
+      }
+      if (auxSt.maxCharges && auxSt.maxCharges > 0) {
+        const ready = auxSt.charges ?? 0;
+        for (let c = 0; c < auxSt.maxCharges; c++) {
+          ctx.fillStyle = c < ready ? "#fff2b2" : "#1d2b4c";
+          ctx.fillRect(gx + 1 + c * 5, gy - 3, 4, 2);
+        }
+      }
     }
 
     for (const pt of particles) {

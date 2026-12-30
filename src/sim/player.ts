@@ -150,8 +150,9 @@ export interface PlayerState {
   // Gravity & Aux Mobility (all 8 base items!)
   gravDir: 1 | -1;
   activeAux: AuxSlot;
+  auxBufferTimer: number;
 
-  // [1] Grapple (Always-Fire Projectile + SWING/ZIP)
+  // [1] Grapple (2 Tether Charges + Always-Fire Projectile + SWING/ZIP)
   grapplePreview: GrappleHit | null;
   grappleTarget: GrappleHit | null;
   grappleShot: GrappleShot | null;
@@ -159,55 +160,75 @@ export interface PlayerState {
   grappleMode: GrappleMode;
   grappleLength: number;
   grappleCooldown: number;
+  grappleCharges: number;
+  grappleRechargeTimer: number;
 
-  // [2] Glider (Dive-Charge -> Swoop-Snap + Air-Brake Flare)
+  // [2] Glider (Wing Stamina + Dive-Charge -> Swoop-Snap + Air-Brake Flare)
   glideActive: boolean;
   glideDir: 1 | -1;
   glideSpeed: number;
   glidePitch: number;
   glideDiveCharge: number;
   glideBraking: boolean;
+  glideStamina: number;
+  glideOverheatTimer: number;
 
-  // [3] Antigrav (Tap Flux-Flip + Hold Zero-G Velocity Lock)
+  // [3] Antigrav (2 Air Flips + Hold Zero-G Velocity Lock w/ Overheat)
   antigravCooldown: number;
   antigravFlashTimer: number;
   antigravHoldTimer: number;
   antigravFuel: number;
+  antigravRechargeDelay: number;
+  antigravOverheatTimer: number;
+  antigravFlips: number;
+  antigravFlipRechargeTimer: number;
   zeroGActive: boolean;
 
-  // [4] Phase-Blink (360° Cursor Blink + Ghost Barriers + Wave-Dash)
+  // [4] Phase-Blink (2 Charges + 360° Cursor Blink + Ghost Barriers + Wave-Dash)
   blinkActive: boolean;
   blinkTimer: number;
   blinkGraceTimer: number;
   blinkCooldown: number;
+  blinkCharges: number;
+  blinkRechargeTimer: number;
   blinkDirX: number;
   blinkDirY: number;
   blinkEntrySpeed: number;
   blinkStartX: number;
   blinkStartY: number;
 
-  // [5] Recoil-Lance / Kinetic Pogo
+  // [5] Recoil-Lance / Kinetic Pogo (2 Shells + Surface Super-Pogo Refund)
   pogoCooldown: number;
+  pogoCharges: number;
+  pogoRechargeTimer: number;
   pogoFlashTimer: number;
+  pogoWasSuper: boolean;
   pogoBlastDirX: number;
   pogoBlastDirY: number;
 
-  // [6] Sub-Drill / Burrow
+  // [6] Sub-Drill / Burrow (Fuel + Breach Lockout + Overheat)
   drillActive: boolean;
   drillSpinning: boolean;
   drillFuel: number;
+  drillRechargeDelay: number;
+  drillBreachCooldown: number;
+  drillOverheatTimer: number;
   drillDirX: number;
   drillDirY: number;
   drillTicksInGround: number;
 
-  // [7] Ion Thruster
+  // [7] Ion Thruster (Fuel + Liftoff Grace + Recharge Delay + Overheat)
   thrusterActive: boolean;
   thrusterFuel: number;
+  thrusterRechargeDelay: number;
+  thrusterOverheatTimer: number;
+  thrusterTakeoffGrace: number;
   thrusterDirX: number;
   thrusterDirY: number;
 
-  // [8] Gyro-Shell (BASE species only)
+  // [8] Gyro-Shell (BASE species only + Tuck-Burst Cooldown)
   gyroRollActive: boolean;
+  gyroCooldown: number;
 
   // Map toy cooldowns, Destructible Barrier respawn timers, and live Shrapnel projectiles
   toyCooldowns: Record<string, number>;
@@ -282,6 +303,7 @@ export function createPlayer(spawnX: number = WORLD.spawnX, spawnY: number = WOR
 
     gravDir: 1,
     activeAux: 1,
+    auxBufferTimer: 0,
 
     grapplePreview: null,
     grappleTarget: null,
@@ -290,6 +312,8 @@ export function createPlayer(spawnX: number = WORLD.spawnX, spawnY: number = WOR
     grappleMode: "SWING",
     grappleLength: 0,
     grappleCooldown: 0,
+    grappleCharges: PHYSICS.grappleMaxCharges,
+    grappleRechargeTimer: 0,
 
     glideActive: false,
     glideDir: 1,
@@ -297,17 +321,25 @@ export function createPlayer(spawnX: number = WORLD.spawnX, spawnY: number = WOR
     glidePitch: 0,
     glideDiveCharge: 0,
     glideBraking: false,
+    glideStamina: PHYSICS.glideMaxStamina,
+    glideOverheatTimer: 0,
 
     antigravCooldown: 0,
     antigravFlashTimer: 0,
     antigravHoldTimer: 0,
     antigravFuel: PHYSICS.antigravZeroGMaxFuel,
+    antigravRechargeDelay: 0,
+    antigravOverheatTimer: 0,
+    antigravFlips: PHYSICS.antigravMaxFlips,
+    antigravFlipRechargeTimer: 0,
     zeroGActive: false,
 
     blinkActive: false,
     blinkTimer: 0,
     blinkGraceTimer: 0,
     blinkCooldown: 0,
+    blinkCharges: PHYSICS.blinkMaxCharges,
+    blinkRechargeTimer: 0,
     blinkDirX: 1,
     blinkDirY: 0,
     blinkEntrySpeed: 0,
@@ -315,23 +347,33 @@ export function createPlayer(spawnX: number = WORLD.spawnX, spawnY: number = WOR
     blinkStartY: spawnY,
 
     pogoCooldown: 0,
+    pogoCharges: PHYSICS.pogoMaxCharges,
+    pogoRechargeTimer: 0,
     pogoFlashTimer: 0,
+    pogoWasSuper: false,
     pogoBlastDirX: 0,
     pogoBlastDirY: 1,
 
     drillActive: false,
     drillSpinning: false,
     drillFuel: PHYSICS.drillMaxFuel,
+    drillRechargeDelay: 0,
+    drillBreachCooldown: 0,
+    drillOverheatTimer: 0,
     drillDirX: 1,
     drillDirY: 0,
     drillTicksInGround: 0,
 
     thrusterActive: false,
     thrusterFuel: PHYSICS.thrusterMaxFuel,
+    thrusterRechargeDelay: 0,
+    thrusterOverheatTimer: 0,
+    thrusterTakeoffGrace: 0,
     thrusterDirX: 1,
     thrusterDirY: 0,
 
     gyroRollActive: false,
+    gyroCooldown: 0,
 
     toyCooldowns: {},
     brokenBarriers: {},
@@ -491,7 +533,7 @@ function checkMapToys(p: PlayerState, input: InputSnapshot, world: GymWorld, eve
       if (Math.abs(dx) > 0.1) p.facing = dx >= 0 ? 1 : -1;
       p.grounded = false;
       p.activeChainId = null;
-      cancelAllAux(p, []);
+      cancelAllAux(p, [], world);
       p.crouching = false;
       p.sliding = false;
       p.diveCurling = false;
@@ -1272,8 +1314,8 @@ function stepAirborne(p: PlayerState, input: InputSnapshot, world: GymWorld, eve
 
   const approachingForRicochet =
     p.speciesMode === "ROLY" && p.rolling && wallNx !== 0 && p.vx * wallNx <= -PHYSICS.rollWallRicochetMin;
-  const fallingTowardWall = wallNx !== 0 && (moveDir * wallNx < 0 || p.vy * p.gravDir >= -0.4);
-  if (wallNx !== 0 && !approachingForRicochet && fallingTowardWall && p.vy * p.gravDir > -1.0) {
+  const fallingTowardWall = wallNx !== 0 && (moveDir * wallNx < 0 || p.vy * p.gravDir >= -0.3);
+  if (wallNx !== 0 && !approachingForRicochet && fallingTowardWall && p.vy * p.gravDir > -0.35) {
     p.wallSliding = true;
     p.wallNormalX = wallNx;
     p.wallCoyoteTimer = PHYSICS.wallCoyoteFrames;
@@ -1423,6 +1465,8 @@ export function tryLandOnSurface(
   p.glideBraking = false;
   p.glideDiveCharge = 0;
   p.zeroGActive = false;
+  p.antigravFlips = PHYSICS.antigravMaxFlips;
+  p.antigravFlipRechargeTimer = 0;
   p.diveCurling = false;
   p.dropCurlCharge = 0;
   p.dropCurlActive = false;
@@ -1535,6 +1579,8 @@ export function stepPlayer(p: PlayerState, input: InputSnapshot, world: GymWorld
   if (p.coyoteTimer > 0 && !p.grounded) p.coyoteTimer--;
   if (p.jumpBufferTimer > 0) p.jumpBufferTimer--;
   if (input.jumpPressed) p.jumpBufferTimer = PHYSICS.jumpBufferFrames;
+  if (p.auxBufferTimer > 0) p.auxBufferTimer--;
+  if (input.auxPressed) p.auxBufferTimer = PHYSICS.auxBufferFrames;
   for (const id of Object.keys(p.toyCooldowns)) {
     if (p.toyCooldowns[id] > 0) p.toyCooldowns[id]--;
   }
@@ -1579,8 +1625,10 @@ export function stepPlayer(p: PlayerState, input: InputSnapshot, world: GymWorld
           }
         }
       }
-    } else if (p.glideActive || p.zeroGActive) {
-      tryLandOnSurface(p, world, prevX, prevY, input, events);
+    } else if (p.glideActive || p.zeroGActive || p.thrusterActive) {
+      if (!p.thrusterActive || p.thrusterTakeoffGrace === 0) {
+        tryLandOnSurface(p, world, prevX, prevY, input, events);
+      }
       resolveWallsAndDetectSlide(p, world, false);
       resolveDestructibleBarriers(p, world, false, events);
     } else if (p.blinkActive || p.drillActive) {
