@@ -1,39 +1,37 @@
-> **NOTICE:** This document is a historical/older spec and may contain stale details.
-> [`docs/LOCKED_DECISIONS.md`](LOCKED_DECISIONS.md) is the single source of truth and **supersedes** any conflicting details below.
-> Do not implement older conflicting sections without checking `docs/LOCKED_DECISIONS.md` first.
-
 # ROLY X POLY: Game Design & Core Movement Specification
 
-> **Game Title:** **ROLY X POLY** — 2D Momentum-Platformer × Horde-Survivor Roguelike (*Bugs in Space*)
-> **Flagship Protagonist:** **ROLY** (Armored Pillbug — 1 of 16 playable space-bugs across 8 mobility archetypes)
-> **Current Milestone:** Movement Lock-In Gym (ROLY + all 8 Base Mobility Archetypes + Destructible Environmental Barriers + 4-Tier Speed Architecture)
+> **Single Source of Truth:** See [`docs/LOCKED_DECISIONS.md`](LOCKED_DECISIONS.md) for the authoritative locked design specification and explicit TBDs.
+> **Game Title:** **ROLY X POLY** — 2D High-Momentum Space-Marine Bug Roguelike (*Space-Marine Bugs Helldiving into Enemy Asteroid Hives*)
+> **Flagship Protagonist:** **ROLY** (Armored Pillbug — 1 of 16 playable space-bugs across `8 Mobility Archetypes × 8 Base Auto-Weapons × 8 Base Modules`)
+> **Target Render Resolution:** **`960×540`** (Hi-Bit HD-Pixel, `2×` integer scale to `1080p`), decoupled from 60Hz simulation units.
+> **Current Milestone:** Movement Gym v4 Complete (`39/39` passing tests); Backend Refactor & Stage Blueprints next.
 
 ---
 
 ## 1. High Concept & Pillars
 
 ### Elevator Pitch
-You are **ROLY** (or any of 16 space-faring insect archetypes) dropped into wrapping orbital ring stages crawling with alien swarms. Carve slopes, quarter-pipes, and 360° glass hull loops to climb a 4-tier velocity ladder, plow straight through swarms and destructible bulkheads at Hyper-Speed, and pair your Species Kit with a distinct **Aux Mobility Gear** to chain effortless movement into deep, high-ceiling survival techs.
+You are **ROLY** (or any of 16 space-marine bug archetypes) helldiving into hostile alien asteroid hives to cause destructive chaos. Carve slopes, quarter-pipes, vertical shafts, and 360° loops to climb a 4-tier velocity ladder, plow straight through swarms and destructible bulkheads at Hyper-Speed, aim your **detached 360° upper body / weapon arm** with `LMB` to fire your bug's **Core Skill-Shot Weapon**, and pair your boosted native mobility with a distinct **Aux Mobility Gear** (`RMB`/`Shift`), **2 Auto-Fire Weapons**, **3 Modules**, **non-destructive Synergies**, and **Augments**.
 
 ### Reference DNA Breakdown
 
 | Reference Game | Core Ingredient Retained | Adaptation for This Game |
 | :--- | :--- | :--- |
-| **2D Sonic** | Scalar `groundSpeed`, asymmetric slope physics (`2.5×` downhill roll), 360° loops, quarter-pipes, Drop-Curl, High/Low Road layout | **Never stall momentum:** Rolling cleaves killed fodder (target-only hitstop). HP hits apply a mild `-15%` speed tax with no knockback pinball; Shields/Barriers absorb hits with `0%` speed loss. |
-| **Vampire Survivors** | Effortless auto-fire, magnetic XP trails with ascending pitch cascades, level-up drafts, screen-clearing chaos | **Speed fuels weapons:** Odometer Haste accelerates cooldowns with velocity, XP pull speed always outpaces max player speed, and paired pieces unlock additive, upgradeable **Synergies (`Lv. 1–3`)** instead of replacing items. |
-| **Megabonk** | Slope-sliding/jump-preserving movement tech, scattered map POIs, greed shrines, Boss Portal timing, `0:00` endless swarm | **Zero-stop POIs:** Stand-still circles are replaced by **Kinetic Dynamos** (half-pipe/bowl charge zones) and **Supply Capsules** (crack open on high-speed impact). Uncapped pickups are kept strictly plain stat boosts (**Augments**). |
-| **Risk of Rain 1** | Multi-tier 2D readability, escalating difficulty timer, credit-based AI Director, Scrap-to-Capsule economy, `proc_coeff` + `proc_chain_mask` | **Wrapping Bio-Dome stage** eliminates dead-end walls; the **Warp Gate** sits in a wide multi-tier ramp arena so boss fights stay fast and airborne. |
+| **2D Sonic** | Scalar `groundSpeed`, asymmetric slope physics (`2.5×` downhill roll), 360° loops, quarter-pipes, Drop-Curl, High/Low Road layout | **Never stall momentum:** Rolling cleaves killed fodder (target-only hitstop). HP hits apply a mild `-15%` speed tax with no knockback pinball; Shields/Barriers absorb hits with `0%` speed loss. Even horizontal stages emphasize far more vertical movement than classic Sonic. |
+| **Vampire Survivors** | Effortless auto-fire, magnetic XP trails with ascending pitch cascades, level-up drafts, screen-clearing chaos | **Speed fuels weapons:** Odometer Haste accelerates cooldowns with velocity, XP pull speed always outpaces max player speed, and paired pieces unlock additive, upgradeable **Synergies (`Lv. 1–3`)** without replacing items. |
+| **Megabonk** | Slope-sliding/jump-preserving movement tech, scattered map POIs, greed shrines, Boss timing, `0:00` endless swarm | **Zero-stop POIs:** Stand-still circles are replaced by **Kinetic Dynamos** and impact-cracked **Supply Capsules**. Stackable pickups (**Augments**) stay strictly plain unnamed stat boosts (**Rare Augments** = bigger bonus from a single box). |
+| **Risk of Rain 1** | Multi-tier 2D readability, 3-level pick-1-of-2 run structure, escalating difficulty timer, credit-based AI Director, `proc_coeff` + `proc_chain_mask` | **Wrapping stages on L1 (horizontal) & L2 (vertical)** and **no wrap on L3** (L3 structural identity TBD). Teleporter summons a **time-scaled boss fought across the whole stage**. |
 
-### Tone & Naming Guardrails
-- **Setting:** A damaged orbital terrarium / asteroid bio-dome drifting through deep space—curving glass hull rings (natural 360° loops), mossy titanium half-pipes, glowing nectar conduits, and desaturated starfield parallax behind crisp, high-contrast terrain trim.
-- **Tone:** Clean pulp sci-fi meets tactile entomology. Playfulness comes from **absurd velocity, physics chains, and screen-wide combos**—never from internet memes, gag references, or cutesy bug-anatomy puns.
-- **Strict Terminology:** Every progression object falls into one of six exact categories:
-  1. **Species Kit** (`1`, locked per bug, `Lv. 1–5`)
-  2. **Aux Mobility Gear** (`1`, swappable active gadget on `Shift` / `RMB`, `Lv. 1–5`)
-  3. **Weapons** (`3`, auto-firing arsenal, `Lv. 1–5`)
-  4. **Modules** (`3`, global passives & Synergy catalysts, `Lv. 1–5`, never consumed)
-  5. **Synergies** (`Lv. 1–3`, additive combo effects layered onto two compatible `Lv. 2+` pieces without replacing either)
-  6. **Augments** (`∞` stackable pickups, **plain unnamed stat boosts only**—never named items)
+### Tone, Gore & Naming Guardrails
+- **Theme:** Space-marine bugs helldiving into enemy asteroid hives and causing destructive chaos. *(Specific per-stage art themes/biomes are TBD.)*
+- **Gore & Environmental Particles:** Heavy, visceral carnage—bugs splatter, guts explode, bugs get **sliced cleanly in half (bisection)**, and constant environmental interaction particles fly off every skid, slam, wall-ricochet, and barrier smash. Features **per-enemy alien ichor colors**, **persistent terrain splatter decals** across laps, and future **character ichor splatter** (deferred).
+- **Strict Terminology & Plain Archetype Names:** Every progression object falls into one of six exact categories. Base **Auto-Weapons** and **Modules** use **plain archetype names** so wild/evocative names stay reserved for **Synergies** and **Core Skill-Shot Weapons**:
+  1. **Core Skill-Shot Weapon + Native Mobility** (`1` locked per bug; `LMB` manual 360° aim; weapon levels `Lv. 1–5` & forms Synergies)
+  2. **Aux Mobility Gear** (`1` swappable on `RMB` / `Shift`; weaker random pickup; **does not level up directly**, boosted via Augments; No-Duplicate rule)
+  3. **Auto-Fire Weapons** (`2` drafted slots alongside the 1 Core Weapon = **`3` Weapon Slots total**, `Lv. 1–5`; drawn from **8 Base Auto-Weapons**; No-Duplicate rule)
+  4. **Modules** (`3` slots, `Lv. 1–5`, drawn from **8 Base Modules**; global passives & Synergy catalysts, never consumed)
+  5. **Synergies** (`Lv. 1–3`, additive non-destructive combos unlocked at `Lv. 2+` pairs)
+  6. **Augments** (`∞` stackable pickups, **plain unnamed stat boosts only**; **Rare Augments** = bigger bonus from a single box, including Aux-Mobility boosts)
 
 ---
 
@@ -43,28 +41,29 @@ You are **ROLY** (or any of 16 space-faring insect archetypes) dropped into wrap
 
 ```mermaid
 flowchart LR
-    A["Build Speed (Downhill Roll / Drop-Curl / Loop)"] --> B["Cleave & Fuel (Shell Impact + Odometer Haste)"]
-    B --> C["Vacuum & Draft (Speed-Scaled XP Trail -> Levels)"]
-    C --> D["Launch & Route (High Road POIs / Kinetic Dynamos)"]
+    A["Build Speed (Downhill Roll / Drop-Curl / Loop)"] --> B["Cleave & Skill-Shot (Shell Impact + LMB Aim + Auto-Fire)"]
+    B --> C["Vacuum & Draft (Speed-Scaled XP Trail -> Levels & Synergies)"]
+    C --> D["Route & Crack (Secrets / Rare Augments / POIs)"]
     D --> A
 ```
 
-1. **Build Speed:** Curl downhill, chain a **Drop-Curl** (hold `Space` airborne -> burst on landing), or launch off quarter-pipes to climb the **Flow Gauge**.
-2. **Cleave & Fuel:** Plowing through fodder in ball-form deals speed-scaled contact damage (`proc_coeff = 1.0`), triggers on-hit/on-kill procs, and ticks auto-weapon cooldowns faster via **Odometer Haste**.
-3. **Vacuum & Draft:** High speed widens your magnet radius; Bio-Shards whip behind you in a comet tail with an ascending pentatonic pickup arpeggio, feeding quick XP drafts for **Species Kit**, **Aux Mobility Gear**, **Weapons**, **Modules**, and **Synergies**.
-4. **Launch & Route:** Use quarter-pipes and 360° loops to vault from the enemy-dense **Low Road (Valley Bowl)** up to the **High Road (Catwalks & Loops)** to smash **Pods**, crack **Supply Capsules**, hit **Swarm Beacons**, and pump **Kinetic Dynamos**.
+1. **Build Speed:** Curl downhill, chain a **Drop-Curl**, or launch off slopes/vertical conduits to climb the 4-tier velocity ladder.
+2. **Cleave & Skill-Shot:** Plow through fodder in ball-form (`proc_coeff = 1.0`), pop upright/airborne to snap-fire your detached-arm **`LMB` Core Skill-Shot Weapon**, and let your **2 Auto-Weapons** melt packs faster via **Odometer Haste**.
+3. **Vacuum & Draft:** High speed widens your magnet radius; Bio-Shards whip behind you in a comet tail feeding XP drafts for your **3 Weapons**, **3 Modules**, and **Synergies**.
+4. **Route & Crack:** Chain native + Aux mobility across high/low lanes to crack **2–4 multi-solution secret pockets** (for **Rare Augments**), smash **Capsules**, and hit **POIs**.
 
-### B. 6-Minute Macro-Loop (Tension & Climax)
+### B. 3-Level Macro-Loop (~15–20 Minutes Total)
 
 ```mermaid
 flowchart LR
-    A["0:00 - 2:30: Route & Ramp (Fast Levels, Smash Pods, Capsules)"] --> B["2:30 - 5:00: Synergy Spike & Portal Timing (Lv. 2+ Pairs, Greed Beacons)"]
-    B --> C["Warp Gate Pull (Boss + Director Surge in Multi-Tier Arena)"]
-    C --> D{"Stage Clock at 0:00?"}
-    D -- "No" --> E["Clear Boss & Exit -> Stage 2 / Endless Loop"]
-    D -- "Yes" --> F["Void Swarm Climax (Dual-Direction Endless Ghosts)"]
-    F --> E
+    A["Level 1 (1 of 2 Stages — Horizontal Wrap + High Verticality)"] --> B["Level 2 (1 of 2 Stages — Vertical Wrap)"]
+    B --> C["Level 3 (1 of 2 Stages — No Wrap, Identity TBD)"]
+    C --> D["Defeat L3 Boss -> Teleporter Exit -> Victory (Run Ends)"]
 ```
+
+Per stage:
+- **Stage Timer:** Continuously scales mob difficulty, spawns a **halfway sub-boss**, and triggers the endless **Void Swarm** at `0:00`.
+- **Teleporter & Boss:** Player interacts (`E`/`F`) with the **teleporter** whenever ready to summon the **time-scaled stage boss** (fought **across the whole stage**). Pulling early = lower-scaled (still challenging) boss; pulling late = tougher boss. Defeating the boss unlocks the teleporter exit.
 
 ### C. Flow Gauge (3 Momentum Tiers)
 A buffered `speedRatio` (`|speed| / topRunSpeed`) with a **`2.0s` decay grace** after slowing down so brief turns, landings, or jump arcs never unfairly dump your tier.
@@ -73,20 +72,22 @@ A buffered `speedRatio` (`|speed| / topRunSpeed`) with a **`2.0s` decay grace** 
 | :--- | :--- | :--- | :--- |
 | **Cruise** | `< 1.0× topRunSpeed` | `1.00× – 1.25×` | Standard trail; roll damages fodder cleanly. |
 | **Overdrive** | `1.0× – 1.6× topRunSpeed` | `1.25× – 1.60×` | Bright amber shell trail, soft wind hum, `+25%` magnet radius. |
-| **Mach** | `>= 1.6× topRunSpeed` | `1.60× – 2.20×` | White-hot slipstream ring, full camera zoom-out (`0.72×`), `+60%` magnet radius, `+15%` proc coefficient bonus, rolling cleaves light armor without slowing. |
+| **Mach** | `>= 1.6× topRunSpeed` | `1.60× – 2.20×` | White-hot slipstream ring, camera zoom-out, `+60%` magnet radius, `+15%` proc coefficient bonus, rolling cleaves light armor without slowing. |
 
 ---
 
-## 3. Controls, Camera & 2D Momentum Physics Spec (MVP)
+## 3. Controls, Camera & 2D Momentum Physics Spec
 
-### Control Map (Zero Aiming — 4 Inputs)
+### Control Map (Keyboard Legs + Mouse 360° Detached Upper Body/Arm)
 
 | Input | Action | Notes |
 | :--- | :--- | :--- |
-| `A` / `D` (Left / Right) | Move / Air Steer | Full air control at all times (classic roll-jump air lock is **removed**). |
-| `Space` (Jump) | Jump / **Hold in Air = Drop-Curl** | Variable jump height (release early to cut `vy`). Holding in air primes Roly-Poly **Drop-Curl**; landing fires an instant rolling speed burst. |
-| `S` (Down) | **Curl-Roll / Spin-Rev** | Moving: tucks into armored ball-form. Stationary/slow: `S` + tap `Space` revs and releases **Spin-Rev** burst. Drop-through on one-way catwalks when unrolled and tapping `Space`. |
-| `Shift` / `RMB` | **Aux Mobility Gear** | Fires equipped gadget (`Grapple`, `Glider`, or `Antigrav`). |
+| `A` / `D` (`←` / `→`) | Move / Air Steer | Full air control at all times (classic roll-jump air lock is **removed**). |
+| `Space` / `Z` | Jump / Wall-Jump / **Drop-Curl** | Variable jump height. Holding in air primes ROLY **Drop-Curl**. |
+| `S` / `↓` | **Slide / ROLY Curl-Roll / Spin-Rev** | Double-tap on one-way catwalk drops through. ROLY permanently replaces Slide with boosted Armored Roll. |
+| **Mouse + `LMB`** | **Core Skill-Shot Weapon** | Detached upper body/arm rotates **smoothly 360°** toward cursor. *(No shooting while curled in a ball-roll for now.)* |
+| **`RMB` / `Shift`** | **Aux Mobility Gear** | Cursor-aimed secondary movement verb (`W`/`↑` reels in Pulse Grapple). |
+| **`E` (or `F`)** | **Interact** | Activate Teleporter (summon boss / exit) and interactive POIs. |
 
 ### Lean Physics Architecture (~250 LOC)
 Avoid Genesis 16×16 tile heightmaps, 6-sensor raycasts, and discrete 90° quadrant modes. Use **polyline splines + continuous `-N` normal-snapping**:
@@ -141,86 +142,93 @@ Avoid Genesis 16×16 tile heightmaps, 6-sensor raycasts, and discrete 90° quadr
 - **Universal Base Kit (all characters):** `A`/`D` Move, `Space`/`Z` Upright Jump + Wall-Slide & Auto-Kick Wall-Jump, `S`/`↓` Ground/Slope Slide (double-tap on one-way catwalk = drop-through).
 - **4-Tier Velocity Ladder:** Tier 1 Base Run (`0–5.0 px/f`, never triggers `MACH`), Tier 2 Overdrive/Mach (`5.6–9.5 px/f`), Tier 3 Hyper-Speed/Slipstream (`9.5–16.0 px/f`), Tier 4 Endgame Upgrade Ceiling (`16.0–24.0 px/f`).
 - **Clean Landing / Slope Catch Tech:** Timing `S` within ~6 frames of touchdown (or landing smoothly onto a matching downslope) preserves 100% velocity and awards a `+1.2 px/f` Clean Catch burst.
-- **No-Duplicate Loot Rule:** Each character's Species Kit owns one of the 8 archetypes (deep body/passive tech tree); their single Mouse-Aimed **Aux Mobility Gear** slot never rolls their own archetype's base item, guaranteeing every loadout pairs two distinct movement verbs.
+- **No-Duplicate Loot Rule (Both Aux & Auto-Weapons):** Each character owns one of the 8 Mobility Archetypes AND starts with a Core Skill-Shot Weapon fused from `(Mobility × 1 of 8 Base Auto-Weapons)`. Characters never roll their own archetype's **Aux Mobility Gear** AND never roll the **Base Auto-Weapon** their Core Weapon is built from.
 - **Destructible Environmental Barriers:** Cracked crystal/chitin bulkheads and breakable slabs act as solid walls/floors (wall-slideable) to slow movement, while specific mobility tools interact asymmetrically:
   - **Phase-Blink (`Phase Thorax`):** Phases through cleanly with **0% speed loss** without destroying the barrier.
   - **High-Speed Roll (`ROLY` / `Gyro-Shell` `>= 6.8 px/f` or Dive-Curl):** Smashes & destroys the barrier, retaining `~80%` speed (slight tactile slowdown).
   - **Sub-Drill (`Chitin Drill`):** Destroys the barrier while keeping **100% momentum** and blasting forward **shrapnel projectiles** that damage enemies behind it.
 
-### Locked 8-Archetype / 16-Character Roster
+### Locked 8-Archetype / 16-Character Roster & Core Skill-Shot Weapons
 
-| # | Mobility Archetype | Base Aux Mobility Gear *(Mouse + LMB Core Verb)* | Character A *(Species Twist)* | Character B *(Species Twist)* |
+| # | Mobility Archetype | Base Aux Mobility Gear *(`RMB` / `Shift`)* | Character A *(Species Twist + Core `LMB` Skill-Shot)* | Character B *(Species Twist + Core `LMB` Skill-Shot)* |
 | :-: | :--- | :--- | :--- | :--- |
-| **1** | **Ball / Roll** | **Gyro-Shell:** Slope-conserving ball-roll + basic Tuck-Burst. *(Hidden for ROLY/DUNGER.)* | **ROLY** *(Armored Pillbug)* — Replaces Slide permanently; Active Carapace Drive, Spin-Rev, Drop-Curl, Meteor Dive-Curl + Shell Bounce, Wall-Ricochet, Mach armor graze. | **DUNGER** *(Orbital Scarab)* — Always rolls a growing kinetic slag-orb; rides it for crush momentum or kick-launches it along cursor to bowl swarms & bounce. |
-| **2** | **Grapple / Tether** | **Pulse Grapple:** Always-fire physical projectile hook; latches mid-flight on any surface/anchor (`SWING` overhead / `ZIP`-Pull ground/low); retracts cleanly on miss. | **WEAVER** *(Orb-Spider)* — Zero-CD Quick-Chain on Mach release, free wall/ceiling cling & run, 1 temporary midair silk anchor. | **SCOURGE** *(Whip-Scorpion)* — Latches onto enemies & bosses too; tap to yank light bugs in, hold to Zip-Slam straight through targets. |
-| **3** | **Glide / Flight** | **Chitin Glider:** Hold LMB airborne for mouse-pitched Dive-Charge → **Swoop-Snap** lift bonus + cursor-behind **Air-Brake Flare** stall. | **SOLARIS** *(Comet Moth)* — 2× Powered Wing-Snaps (reset on Swoop/graze) + Super-Lift thermal arcs climbing higher than entry height. | **VESPA** *(Strike Wasp)* — 360° Hover-Strafe skirmishing + missile-speed cursor Dart-Dive with auto-ricochet off targets. |
-| **4** | **Antigrav / Flux** | **Mag-Flux Core:** **Tap LMB** = Instant Flux Flip (`+1` ↔ `-1` with crisp velocity cancel/impulse) · **Hold LMB** midair = **Zero-G Velocity Lock** (rechargeable flux gauge). | **ORBIS** *(Void Tardigrade)* — 4-Way Surface-Orbit gravity (snaps onto walls too, 360° island loops) + extended cursor-steered Zero-G Drift. | **ATLAS** *(Hercules Beetle)* — Massive Flux-Flip impulse with radial Grav-Pulse (lifts ground bugs) + ceiling-to-floor slam shockwaves. |
-| **5** | **Phase-Blink** | **Phase Thorax:** 360° cursor blink with brief i-frames, ghost pass-through Destructible Barriers, + diagonal down-forward **Slope Wave-Dash** into Hyper-Speed. | **MANTIX** *(Stalker Mantis)* — 2 Blink Charges; phasing through enemies slices & instantly refunds a charge. | **CICADA** *(Echo Cicada)* — Leaves a taunting Chitin Husk decoy on blink; re-trigger to detonate or snap-back with stored speed. |
-| **6** | **Recoil-Lance** | **Piston Lance:** Fires directional kinetic blast **opposite** cursor; firing near any surface/barrier triggers **1.5× Surface Super-Pogo** + fast recharge. | **FLINT** *(Click-Beetle)* — 2 Piston Charges; consecutive Super-Pogos stack a bounce-speed multiplier with spring shockwaves. | **HOPPER** *(Star Locust)* — Hold-to-charge hydraulic legs while moving/wall-sliding for a single colossal directional catapult & stomp. |
-| **7** | **Sub-Drill** | **Chitin Drill:** Hold LMB near/into solid terrain to swim underground toward cursor on recharging fuel; **Apex Breach** launches at Hyper-Speed; shatters Destructible Barriers at 100% speed + forward shrapnel. | **TALPA** *(Mole-Cricket)* — Deep fuel tank, crisp deep-tunnel steering, shrapnel eruption breaches, drills through thin walls/pillars. | **MYRMA** *(Antlion)* — High-speed shallow surface-skimming funnels nearby ground bugs inward before erupting beneath them. |
-| **8** | **Ion Thruster** | **Ion Thruster:** Hold LMB to burn fast-recharging fuel pushing directly along cursor (works from standstill) + **Overburn Pop** burst on final fuel. | **SKIMMER** *(Space Water-Strider — **Ion Hoverboard**)* — Surfs 6px above terrain (zero uphill drag, skims hazards/low bugs), aerial board carves, refills fuel via slope tricks & Clean Catches. | **PYROX** *(Bombardier Beetle)* — Heavy twin-nozzle Afterburner leaving a scorching plasma exhaust wake + 0%-fuel Overburn rocket detonation. |
+| **1** | **Ball / Roll** | **Gyro-Shell:** Full Ball/Roll tech tree (`Spin-Rev`, `Drop-Curl`, `Dive-Curl`, `Wall-Ricochet`, `Carapace Drive`) at standard Aux tuning. *(Hidden for ROLY/DUNGER.)* | **ROLY** *(Armored Pillbug)* — Boosted native full roll tree on `S` (higher contact cleave, curl armor, faster bursts) · **Gyro-Ripper** *(Roll × Ricochet Disc)*. | **DUNGER** *(Orbital Scarab)* — Growing kinetic slag-orb (ride or kick-launch) · **Slag Mortar** *(Roll × Mortar)*. |
+| **2** | **Grapple / Tether** | **Pulse Grapple:** Always-fire physical hook (`SWING` overhead / `ZIP`-Pull low); retracts cleanly on miss. | **WEAVER** *(Orb-Spider)* — Quick-Chain, wall/ceiling run, midair silk anchor · **Tether-Saw** *(Grapple × Saw Ring)*. | **SCOURGE** *(Whip-Scorpion)* — Latches enemies/bosses (tap yank / hold Zip-Slam) · **Whip-Glaive** *(Grapple × Sword)*. |
+| **3** | **Glide / Flight** | **Chitin Glider:** Hold airborne for mouse-pitched Dive-Charge → **Swoop-Snap** lift + **Air-Brake Flare**. | **SOLARIS** *(Comet Moth)* — 2× Wing-Snaps + Super-Lift thermal arcs · **Solar Spear** *(Glide × Lightning)*. | **VESPA** *(Strike Wasp)* — 360° hover-strafe + Dart-Dive ricochet · **Stinger Rail** *(Glide × Sniper)*. |
+| **4** | **Antigrav / Flux** | **Mag-Flux Core:** Tap = Instant Flux Flip (`+1` ↔ `-1`) · Hold midair = **Zero-G Velocity Lock**. | **ORBIS** *(Void Tardigrade)* — 4-way surface-orbit + Zero-G Drift · **Void Aegis** *(Antigrav × Shield: full-body force field reflecting shots along cursor + active directional pulse)*. | **ATLAS** *(Hercules Beetle)* — Heavy Flux-Flip Grav-Pulse + ceiling slam · **Grav-Scatter** *(Antigrav × Shotgun)*. |
+| **5** | **Phase-Blink** | **Phase Thorax:** 360° cursor blink with i-frames, ghost pass-through barriers, diagonal **Slope Wave-Dash**. | **MANTIX** *(Stalker Mantis)* — 2 Blink charges; slice-through refunds charge · **Phase-Blade** *(Phase-Blink × Sword)*. | **CICADA** *(Echo Cicada)* — Taunting Chitin Husk decoy (detonate/snap-back) · **Echo-Slicer** *(Phase-Blink × Ricochet Disc)*. |
+| **6** | **Recoil-Lance** | **Piston Lance:** Directional kinetic blast opposite cursor; near surfaces triggers **`1.45×` Surface Super-Pogo**. | **FLINT** *(Click-Beetle)* — 2 Piston charges; stacking Super-Pogo bounce multiplier · **Kick-Blaster** *(Recoil-Lance × Shotgun)*. | **HOPPER** *(Star Locust)* — Charged hydraulic catapult & stomp · **Thunder-Spike** *(Recoil-Lance × Lightning)*. |
+| **7** | **Sub-Drill** | **Chitin Drill:** Terrain swim toward cursor on fuel, **Apex Breach**, `100%`-speed barrier shatter + 6 shrapnel. | **TALPA** *(Mole-Cricket)* — Deep tunnel steering, thin-wall drills, breach shrapnel · **Auger Ripper** *(Sub-Drill × Saw Ring)*. | **MYRMA** *(Antlion)* — Shallow surface-skim funneling swarms inward · **Breach Bulwark** *(Sub-Drill × Shield)*. |
+| **8** | **Ion Thruster** | **Ion Thruster:** Cursor fuel jet (works from standstill) + `0%`-fuel **Overburn Pop**. | **SKIMMER** *(Water-Strider — Ion Hoverboard)* — 6px hover skim, slope tricks refill fuel · **Ion Carbine** *(Ion Thruster × Sniper)*. | **PYROX** *(Bombardier Beetle)* — Twin-nozzle plasma exhaust wake + Overburn blast · **Afterburn Mortar** *(Ion Thruster × Mortar)*. |
 
 ---
 
-## 4. Loadout, Progression & Synergy System
+## 4. Loadout, Progression & Synergy System (`3 + 3 + 1`)
 
 ### Slot Budget Summary
 
 | Category | Slots | Level Cap | Acquisition | Notes |
 | :--- | :---: | :---: | :--- | :--- |
-| **Species Kit** | `1` *(Locked)* | `Lv. 1–5` | Starting character | Native movement verb + contact attack. Can form Synergies. |
-| **Aux Mobility Gear** | `1` *(Swappable)* | `Lv. 1–5` | Mobility Pods / Level-Ups | Mouse-aimed active gear on `LMB` (never duplicates own species archetype). Can form Synergies. |
-| **Weapons** | `3` | `Lv. 1–5` | XP Level-Ups *(1 starter + 2 drafted)* | Auto-firing weapons optimized for 2D slopes & speed. |
-| **Modules** | `3` | `Lv. 1–5` | XP Level-Ups | Global stat passives & Synergy catalysts. **Never consumed.** |
-| **Synergies** | *(Dynamic)* | `Lv. 1–3` | Unlock at `Lv. 2+` pair or Elite Pod | Additive combo layer. Neither paired piece is replaced or lost. |
-| **Augments** | `∞` *(Stackable)* | Uncapped | Supply Capsules, Kinetic Dynamos, Bosses | **Plain, unnamed stat boosts ONLY.** |
+| **Core Skill-Shot Weapon + Native Mobility** | `1` *(Locked)* | `Lv. 1–5` *(weapon)* | Starting character | Manual `LMB` 360° detached-arm skill shot (`Mobility × Auto-Weapon`). Levels up & forms Synergies. *(No shooting while ball-rolling.)* |
+| **Auto-Fire Weapons** | `2` *(Drafted)* | `Lv. 1–5` | XP Level-Ups | `3` total weapon slots (`1 Core + 2 Auto`). Drawn from **8 Base Auto-Weapons** (No-Duplicate rule). |
+| **Modules** | `3` | `Lv. 1–5` | XP Level-Ups | Drawn from **8 Base Modules**. Global stat passives & Synergy catalysts. **Never consumed.** |
+| **Aux Mobility Gear** | `1` *(Swappable)* | Fixed *(boosted via Augments)* | Mobility Pods / Pickups | Cursor-aimed `RMB`/`Shift` gear from **8 Base Aux Gears** (No-Duplicate rule). Does **not** level up directly. |
+| **Synergies** | *(Dynamic)* | `Lv. 1–3` | Unlock at `Lv. 2+` pair or Elite Pod | Additive non-destructive combos. Wild names reserved for Synergies & Core Weapons. |
+| **Augments** | `∞` *(Stackable)* | Uncapped | Chests, POIs, Secrets, Bosses | **Plain, unnamed stat boosts ONLY** (including Aux-Mobility boosts). **Rare Augments** (secrets) = bigger single-box bonus. |
 
-### Species Kit Example (`Lv. 1–5`)
-
-| Species Kit | Role | Lv. 1 Base | Lv. 2–5 Progression Highlights |
-| :--- | :--- | :--- | :--- |
-| **Curl-Roll** *(ROLY — Armored Pillbug)* | High-speed ball-form cleave, Spin-Rev, Drop-Curl, Dive-Curl, Wall-Ricochet | Contact dmg scales with `|gsp|`; `proc_coeff = 1.0` | Increases contact damage scalar, Spin-Rev launch burst, Drop-Curl/Shell-Bounce shockwave width, and Armor while curled. |
-
-### Weapons (`3` Slots, Auto-Firing, `Lv. 1–5`)
+### The 8 Base Auto-Weapons *(Plain Archetype Names, Slots 2–3, `Lv. 1–5`)*
 *Flat unguided horizontal projectiles and static behind-the-player ground puddles are intentionally excluded because slopes and high horizontal speed cause them to miss.*
 
-| Weapon | Archetype | Momentum Synergy | Lv. 1–5 Scaling |
-| :--- | :--- | :--- | :--- |
-| **Saw Ring** *(Starter)* | Orbital | Spinning blades orbit player; RPM and orbit radius scale with `|gsp|`. | More blades (`2 → 5`), faster RPM, wider radius, higher damage (`proc_coeff = 0.45`). |
-| **Ricochet Discs** | Terrain Bounce | Fast energy discs inherit player velocity and bounce off slopes, floors, ceilings, and loops; fires bonus disc every `300px` rolled. | More discs per volley, extra bounces (`3 → 6`), faster projectile speed (`proc_coeff = 0.5`). |
-| **Arc Relay** | Sky-Strike | Vertical plasma arcs strike enemies anywhere on screen; airtime banks extra bolts, and Drop-Curl / hard landings unleash banked bolts. | More targets per volley (`2 → 5`), lower base CD, higher damage & arc width (`proc_coeff = 0.6`). |
+| # | Auto-Weapon | Role | Automatic Behavior & Speed/Terrain Fit |
+| :-: | :--- | :--- | :--- |
+| **1** | **Sword** | Close Cleave | Auto-sweeps wide plasma-blade arcs around travel/facing vector; slices bugs cleanly in half. |
+| **2** | **Sniper** | Precision Pierce | Auto-locks high-priority/lined-up targets with a piercing hyper-velocity rail beam; bisects lines. |
+| **3** | **Saw Ring** | Orbital Shred | Spinning orbital buzzsaws around player; RPM and orbit radius scale with `|gsp|`. |
+| **4** | **Ricochet Disc** | Terrain Bank-Shot | Velocity-inheriting spinning discs bouncing off slopes, walls, ceilings, and loops; bonus discs per distance rolled. |
+| **5** | **Lightning** | Sky-Strike / Chain | Vertical plasma arcs striking anywhere on screen; airtime banks extra bolts released on landing. |
+| **6** | **Shotgun** | Close Cone Burst | Heavy close-range cone of hot armor-piercing shrapnel; explodes swarms into guts & ichor. |
+| **7** | **Mortar** | Arcing Ordnance | Gravity-arcing explosive shells lobbed over hills into bowls, splitting into cluster detonations. |
+| **8** | **Shield** | Defensive / Reflect | Orbiting kinetic buckler that blocks & reflects enemy shots, bashes bugs on contact (speed-scaled), and pulses a shockwave when absorbing hits. |
 
-### Modules (`3` Slots, Global Passives & Catalysts, `Lv. 1–5`)
+### The 8 Base Modules *(Plain Archetype Names, Slots 1–3, `Lv. 1–5`, Never Consumed)*
 
-| Module | Stat Identity | Lv. 1–5 Per-Level Scaling (Global) |
-| :--- | :--- | :--- |
-| **Plating Module** | Survivability (Tank / Flow Protection) | `+6 Armor`, `+12 Max Barrier`, faster Barrier regen delay (`-0.3s` per level, min `2.0s`). Barrier absorbs hits with `0%` speed loss. |
-| **Thruster Module** | Mobility & Fire-Rate | `+8% topRunSpeed`, `+10%` Spin-Rev / Aux Gear charge rate, `+0.12×` Odometer Haste multiplier. |
-| **Siphon Module** | Sustain & Economy | `+15 Max HP`, `+4% Lifesteal` (on kills/crits), `+20%` base Pickup Radius, `+1.5 HP/s` regen while moving above `0.8× topRunSpeed`. |
+| # | Module | Core Stat Identity (`Lv. 1–5`) | Synergy Catalyst Flavor |
+| :-: | :--- | :--- | :--- |
+| **1** | **Plating** | `+Armor`, `+Max Barrier`, faster Barrier regen (`0%` speed loss on Barrier hits). | Projectile shredding, armored cleave, shield-break shockwaves. |
+| **2** | **Thruster** | `+Move Speed`, faster Roll/Aux charge rate, higher **Odometer Haste** multiplier. | Mach splits, boost trails, speed-to-damage/crit chains. |
+| **3** | **Siphon** | `+Max HP`, `+Lifesteal`, `+Pickup Radius`, HP regen while moving fast. | Healing bio-sparks, overheal bolts, gore-drain vacuum bursts. |
+| **4** | **Overclock** | `+Attack Speed`, `-Cooldown`, faster `LMB` skill-shot charge & rechamber. | Double-slashes, barrage bursts, rapid cycling. |
+| **5** | **Optics** | `+Crit Chance`, `+Crit Damage`, skill-shot/weakspot multiplier *(>100% crit scales crit dmg)*. | Guaranteed bisection crits, sniper/sword executions. |
+| **6** | **Payload** | `+Damage`, `+Weapon Size / Area / Cleave Width / Blast Radius`. | Giant Saw Rings, huge Sword arcs, colossal Mortar craters, mega Shield domes. |
+| **7** | **Splitter** | `+Projectile / Strike Count`, `+Pierce`, `+Bounce`. | Splitting Discs, twin Sniper beams, multi-cluster Mortars, extra lightning chains. |
+| **8** | **Volatile** | On-kill / heavy-hit **Gore Detonation** chance & blast damage (corpse-pop + ichor splash). | Chain-exploding gut bombs, reactive armor blasts, scorched ichor trails. |
 
-### Synergy System & Matrix (`Lv. 1 → Lv. 3`)
+### Synergy System & Initial Examples (`Lv. 1 → Lv. 3`)
+*(Full expanded Synergy matrix across all `8 Aux × 8 Auto-Weapons × 8 Modules × 16 Core Weapons` is TBD; below are the initial vertical-slice reference examples.)*
 
 - **Unlock Rule:** When any two compatible pieces **both reach `Lv. 2+`**, their **Synergy** unlocks at `Lv. 1` on the next level-up draft or immediately from an Elite Pod chest.
 - **Non-Destructive Rule:** Neither paired piece is replaced, merged, or consumed. Both continue leveling independently up to `Lv. 5` alongside the new Synergy.
-- **Upgrading (`Lv. 1 → Lv. 3`):** Once unlocked, the Synergy joins the level-up and Supply/Elite Pod draft pool for two qualitative upgrades.
+- **Upgrading (`Lv. 1 → Lv. 3`):** Once unlocked, the Synergy joins the level-up and Elite Pod draft pool for two qualitative upgrades.
 - **HUD Signifier:** A glowing connector arc links the two paired slots so active Synergies read at a glance.
 
 | Paired Pieces | Synergy Name | Lv. 1 Effect (Unlock) | Lv. 2 Effect | Lv. 3 Effect |
 | :--- | :--- | :--- | :--- | :--- |
-| **Curl-Roll + Plating Module** | **Meteor Shell** | Rolling at Overdrive/Mach leaves a superheated trail and restores `+6` Barrier per roll kill. | Cleaves straight through armored enemies without slowing down. | Landing a Drop-Curl at Mach speed detonates a wide seismic shockwave. |
-| **Grapple + Saw Ring** | **Buzz-Tether** | Active grapple cable becomes an electrified saw-line slicing enemies it crosses. | Releasing Grapple fires a heavy piercing Saw along your launch vector. | Peak swing speed doubles Saw Ring RPM and radius for `2.5s`. |
-| **Glider + Arc Relay** | **Storm Glider** | Gliding continuously rains vertical bolts onto enemies beneath you. | Glider bolts chain to `2` additional nearby targets. | Diving from a glide into terrain discharges a wide storm nova. |
-| **Antigrav + Ricochet Discs** | **Gravity Blender** | Flipping gravity yanks nearby discs and light enemies along the new gravity vector. | Affected discs split into `1` extra mini-disc on flip. | Hard-landing back onto a floor/ceiling sends out a radial impact wave. |
-| **Saw Ring + Plating Module** | **Projectile Shredder** | Orbiting saws destroy small incoming enemy projectiles on contact. | Destroyed projectiles reflect outward as piercing shards. | Breaking your Barrier bursts a spinning blade ring outward (`360°`). |
-| **Ricochet Discs + Thruster Module** | **Split-Disc Overdrive** | At Mach speed, discs split into `2` mini-discs on their first slope/wall bounce. | Discs gain `+2` enemy pierce while moving fast. | Split discs leave brief velocity burn trails along surfaces. |
-| **Arc Relay + Siphon Module** | **Storm Siphon** | Bolts pull healing bio-sparks back to you (`+2 HP` per spark). | Bolts gain `+2` chain bounces between dense clusters. | Overhealing beyond max HP discharges bonus random bolts nearby. |
+| **Curl-Roll + Plating** | **Meteor Shell** | Rolling at Overdrive/Mach leaves a superheated trail and restores `+6` Barrier per roll kill. | Cleaves straight through armored enemies without slowing down. | Landing a Drop-Curl at Mach speed detonates a wide seismic shockwave. |
+| **Pulse Grapple + Saw Ring** | **Buzz-Tether** | Active grapple cable becomes an electrified saw-line slicing enemies it crosses. | Releasing Grapple fires a heavy piercing Saw along your launch vector. | Peak swing speed doubles Saw Ring RPM and radius for `2.5s`. |
+| **Chitin Glider + Lightning** | **Storm Glider** | Gliding continuously rains vertical bolts onto enemies beneath you. | Glider bolts chain to `2` additional nearby targets. | Diving from a glide into terrain discharges a wide storm nova. |
+| **Mag-Flux Core + Ricochet Disc** | **Gravity Blender** | Flipping gravity yanks nearby discs and light enemies along the new gravity vector. | Affected discs split into `1` extra mini-disc on flip. | Hard-landing back onto a floor/ceiling sends out a radial impact wave. |
+| **Saw Ring + Plating** | **Projectile Shredder** | Orbiting saws destroy small incoming enemy projectiles on contact. | Destroyed projectiles reflect outward as piercing shards. | Breaking your Barrier bursts a spinning blade ring outward (`360°`). |
+| **Ricochet Disc + Thruster** | **Split-Disc Overdrive** | At Mach speed, discs split into `2` mini-discs on their first slope/wall bounce. | Discs gain `+2` enemy pierce while moving fast. | Split discs leave brief velocity burn trails along surfaces. |
+| **Lightning + Siphon** | **Storm Siphon** | Bolts pull healing bio-sparks back to you (`+2 HP` per spark). | Bolts gain `+2` chain bounces between dense clusters. | Overhealing beyond max HP discharges bonus random bolts nearby. |
 
-### Augments (Plain, Unnamed Stat Boosts Only)
-Dropped by **Supply Capsules**, **Kinetic Dynamos**, and **Bosses**. Displayed on the bottom HUD strip strictly as compact stat icons + stacked values (`+30% DMG`, `+2 JUMPS`, etc.)—**never given individual item names**.
+### Augments (Plain, Unnamed Stat Boosts Only — Normal & Rare)
+Dropped by **Supply Capsules / Chests**, **POIs**, **Secret Areas**, and **Bosses**. Displayed on the bottom HUD strip strictly as compact stat icons + stacked values (`+30% DMG`, `+2 JUMPS`, etc.)—**never given individual item names**.
+- **Aux-Boosting Augments:** Augments can also grant flat/percentage boosts to your equipped **Aux Mobility Gear** (range, fuel, cooldown, recharge, blast power).
+- **Rare Augments (Secret Area Reward):** Grant a **bigger stat bonus from a single box** (still plain unnamed stat boosts).
 
-| Augment Stat | Per Stack | Stacking Rule | Cap / Notes |
+| Augment Stat | Per Stack (Normal) | Stacking Rule | Cap / Notes |
 | :--- | :---: | :--- | :--- |
-| **Damage** | `+10%` | Linear | Applies globally to Weapons, Species contact, and Synergies. |
+| **Damage** | `+10%` | Linear | Applies globally to Weapons, Core Skill Shots, contact, and Synergies. |
 | **Attack Speed** | `+12%` | Linear | Stacks multiplicatively with Odometer Haste. |
 | **Move Speed** | `+10%` | Linear | Raises `topRunSpeed` & soft roll acceleration. |
 | **Max HP** | `+20` | Linear | Immediately heals `+20` on pickup. |
@@ -230,6 +238,7 @@ Dropped by **Supply Capsules**, **Kinetic Dynamos**, and **Bosses**. Displayed o
 | **Crit Chance** | `+8%` | Linear | Default crit multiplier `2.0×`; excess `>100%` scales crit damage. |
 | **Air Jump** | `+1` | Linear | Extra mid-air jump charge; refreshes on ground contact or bounce kill. |
 | **Pickup Range** | `+20%` | Linear | Scales base magnet radius before speed-tier multiplier. |
+| **Aux Mobility Stat** | *Scaled* | Linear | Boosts Aux fuel/range/cooldown/power (since Aux Gear does not level up directly). |
 
 ### Core Combat & Economy Formulas
 - **Odometer Haste:** Weapon cooldown timers advance at `effectiveDt = dt * (1 + clamp(speedRatio, 0, 1.6) * 0.75 * thrusterMult)`.
@@ -237,40 +246,32 @@ Dropped by **Supply Capsules**, **Kinetic Dynamos**, and **Bosses**. Displayed o
 - **XP Pickup Audio:** Ascending pentatonic pitch ladder (`+4%` pitch per shard, resets after `300ms` silence); throttle hit-tick SFX to 1 trigger per `35–50ms` per channel.
 - **Armor Damage Reduction:** `damageTaken = rawDamage * (100 / (100 + armor))`.
 - **Proc Coefficients & Anti-Loop Rule:**
-  - Every damage source carries `proc_coeff` (`0.0–1.0`): Species Roll = `1.0`, Arc Relay = `0.6`, Ricochet Disc = `0.5`, Saw Ring = `0.45`, secondary synergy procs = `0.0–0.3`.
-  - Every hit carries a `proc_chain_mask` bitmask of already-fired Synergy/proc IDs. Any given proc can trigger **at most once per chain**, guaranteeing flashy cascades with zero infinite-loop frame drops.
-- **Compressed 6-Minute XP Cadence:** `reqXP = round(5 + level * 6 + max(0, level - 12)^1.5 * 3)`.
-  - `0:00–1:30`: level-ups every `6–12s` (draft 3 Weapons + early Modules).
-  - `1:30–4:00`: level-ups every `15–25s` (push pairs to `Lv. 2+`, unlock first 1–2 Synergies).
-  - `4:00–6:00`: high-density wave clears feed `Lv. 2–3` Synergies and Aux Gear scaling.
+  - Every damage source carries `proc_coeff` (`0.0–1.0`) and a `proc_chain_mask` bitmask of already-fired Synergy/proc IDs so any given proc triggers **at most once per chain** (zero infinite loops).
 
 ---
 
-## 5. Stage Topology, POIs, Enemies & Boss
+## 5. Stage Architecture, POIs, Enemies & Boss
 
-### Horizontally Wrapping Bio-Dome (`6,400px` Wide)
-- **High Road (Upper Catwalks & Sky Rings):** Sparse fodder, long sightlines, one-way pass-through platforms. Hosts high-value **Supply Capsules**, **Swarm Beacons**, and floating **Kinetic Dynamos**.
-- **Mid Road (Flowing Hills & Loop Highways):** Undulating spline hills connecting **`1× 360° Glass Hull Loop`** and **`2× Quarter-Pipe Half-Pipes`** for rapid elevation swaps.
-- **Low Road (Valley Bowl):** Deep concave floor with steep curved entry walls. Ground swarms naturally funnel here alongside dense clusters of **Breakable Pods**, setting up massive dive-roll cleaves.
+### 3-Level Run Structure (~15–20 Minutes Total, 6 Stage Blueprints)
+- **Pool & Selection:** 3 levels per run, **2 distinct stages per level** (6 total stage blueprints), randomly picking **1 of 2** per level. Run **ends cleanly** after Level 3.
+- **Wrapping by Level:**
+  - **Level 1:** **Horizontal wrap** *(designed with much more vertical movement than classic 2D Sonic)*.
+  - **Level 2:** **Vertical wrap**.
+  - **Level 3:** **No wrap** *(structural identity is TBD)*.
+- **Stage Contrast & Mobility Parity:** Stage A vs. Stage B within each level play noticeably differently. Every stage must feel satisfying across all 8 movement archetypes.
+- **Sockets vs. Fixed Authored Layout:**
+  - **Randomized via sockets:** Player spawn, teleporter location, chests, and POIs.
+  - **Fixed / authored:** Core terrain splines, Destructible Environmental Barriers, and **stage-specific** toys/hazards.
+- **Pits & Fall Punishment:** Map-dependent (earlier maps deal damage and bounce you back out rather than instant death).
+- **Multi-Solution Secrets:** **2–4 secret pockets** per stage gated to compatible subsets of bugs/mobility verbs, rewarding **Rare Augments** (bigger single-box stat bonus).
+- **Themes:** Specific per-stage art themes are TBD.
 
-### Map Points of Interest (6 Types)
+### Stage Flow, AI Director & Boss Rules
+- **Stage Timer & Escalation:** Continuously scales mob difficulty over time, triggers a **halfway sub-boss spawn**, and triggers the endless **Void Swarm** at `0:00`.
+- **Teleporter & Whole-Stage Boss:** Player **interacts (`E`/`F`) with the teleporter** whenever ready to summon the **stage boss**, which **scales with elapsed time** (earlier = lower-scaled but still tough; you must out-scale the clock). The boss is fought **across the entire stage**. Defeating the boss unlocks the teleporter exit to the next level (or ends the run after Level 3).
+- **Credit-Based AI Director:** Accumulates a regenerating credit wallet (scaling with Difficulty) and spends it in bursts (clusters of fodder or heavy/Elite packs).
 
-| POI | Count / Map | Interaction (Flow-Preserving) | Reward / Consequence |
-| :--- | :---: | :--- | :--- |
-| **Breakable Pods** | `24–30` | Shatter mid-roll / contact. | Drops Scrap, Bio-Shards (XP), and rare small HP restores. |
-| **Supply Capsules** | `8–10` | **Smash-Chest:** Burst open on high-speed impact while holding enough Scrap (cost scales per capsule). | Drops `1` **Augment** (plain stat boost) or upgrades a random owned piece. |
-| **Kinetic Dynamos** | `3` | Placed inside curved half-pipes / bowls; charges faster when carving back-and-forth or looping inside the zone at speed. | Pick `1` of `3` **Augments** (`+Barrier`, `+Damage`, `+Air Jump`, `+Move Speed`, etc.). |
-| **Swarm Beacons** | `2` | Instant smash/trigger (risk-reward greed opt-in). | Permanently adds **`+25%` enemy density & Difficulty**, drops an instant **Scrap burst**, and spawns `+1` extra Boss/Elite Capsule at the Warp Gate. |
-| **Magnet Relay** | `1` | Smash to activate. | Pulls every dropped Bio-Shard on the entire map into the player in one stream. |
-| **Warp Gate** | `1` | Wide multi-tier ramp arena with launch springs. Activating starts the Boss encounter & Director surge. | Charges `2×` faster while holding Overdrive/Mach or scoring kills. At `100%` + Boss dead, opens Stage 2 / Endless Loop. |
-
-### Credit-Based AI Director & Difficulty Clock
-- A continuous **Difficulty Coefficient** climbs smoothly over the 6-minute stage clock (`+25%` per activated Swarm Beacon).
-- **Combat Director:** Accumulates a regenerating credit wallet (scaling with Difficulty) and spends it in randomized bursts—either large clusters of cheap fodder or `1–2` expensive heavies/Elites. Creates natural peaks and valleys instead of rigid flat wave scripts.
-- **Elite Timed Drops:** Guarantees an **Elite Pod** (prioritizing unlocking an eligible `Lv. 2+` **Synergy** or upgrading an active one) roughly every `90s`.
-- **Stage Clock `0:00` — Void Swarm:** If the player has not cleared the Warp Gate by `0:00`, endless hyper-scaling translucent void insects close in from **both** directions of the wrapping map, accelerating toward the player until the boss falls and the gate is entered (or the run ends).
-
-### Vertical Slice Enemy Roster (`4` Archetypes + `2` Elites + `1` Boss)
+### Initial Reference Enemy Roster *(Placeholder Vertical-Slice Examples — Full Roster TBD)*
 
 | Enemy | Silhouette / Role | Counterplay & Speed Interaction |
 | :--- | :--- | :--- |
